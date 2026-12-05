@@ -1,7 +1,14 @@
 import { Module } from '@nestjs/common';
 import { createObserveModule } from '@nestjs/observe';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
+import { AuthModule } from './modules/auth/auth.module.js';
+import { CopropiedadModule } from './modules/copropiedad/copropiedad.module.js';
+import { CatalogosModule } from './modules/catalogos/catalogos.module.js';
+import { CarteraModule } from './modules/cartera/cartera.module.js';
+import { ReservasModule } from './modules/reservas/reservas.module.js';
+import { RecordatoriosModule } from './modules/recordatorios/recordatorios.module.js';
+import { SolicitudesModule } from './modules/solicitudes/solicitudes.module.js';
+import { AsambleasModule } from './modules/asambleas/asambleas.module.js';
+
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -15,8 +22,14 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
       serviceId: 'backend',
     }),
+    AuthModule,
+    CopropiedadModule,
+    CatalogosModule,
+    CarteraModule,
+    ReservasModule,
+    RecordatoriosModule,
+    SolicitudesModule,
+    AsambleasModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
 })
 export class AppModule {}
