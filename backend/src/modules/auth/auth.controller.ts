@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import { AuthService } from './auth.service.js';
 import { LoginDto } from './dto/login.js';
 import { RegisterDto } from './dto/register.js';
+import { RegisterPipe } from './pipes/register.pipe.js';
 import { clearAuthCookies, REFRESH_COOKIE, setAuthCookies } from './utils/cookies.js';
 
 @Controller('auth')
@@ -10,7 +11,7 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('register')
-  register(@Body() data: RegisterDto) {
+  register(@Body(RegisterPipe) data: RegisterDto) {
     return this.authService.register(data);
   }
 

@@ -1,14 +1,16 @@
 import { MiddlewareConsumer, Module, NestModule, RequestMethod } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { AuthService } from './auth.service.js';
 import { AuthController } from './auth.controller.js';
 import { DatabaseModule } from '../../database/database.module.js';
 import { AuthMiddleware } from './middlewares/jwt.middleware.js';
 import { JwtService } from './utils/jwt_generated.js';
+import { RolesGuard } from './guards/roles.guard.js';
 
 @Module({
   imports: [DatabaseModule],
   controllers: [AuthController],
-  providers: [AuthService, JwtService],
+  providers: [AuthService, JwtService, { provide: APP_GUARD, useClass: RolesGuard }],
   exports: [JwtService],
 })
 export class AuthModule implements NestModule {

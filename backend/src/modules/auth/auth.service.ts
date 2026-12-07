@@ -10,9 +10,6 @@ import { Rol } from './../../generated/prisma/enums.js';
 @Injectable()
 export class AuthService {
 
-  private readonly jwtSecret = process.env.JWT_SECRET ?? '';
-  private readonly jwtRefreshSecret = process.env.JWT_REFRESH_SECRET ?? this.jwtSecret;
-
   constructor(
       private readonly prisma: PrismaService,
       private readonly jwtService: JwtService,
@@ -77,11 +74,8 @@ export class AuthService {
     return this.jwtService.rotateRefreshToken(refreshToken);
   }
 
-  /** sessionId lo entrega validateAccessToken (guard), nunca el cuerpo de la petición. */
+  /** sessionId lo entrega validateAccessToken (middleware), nunca el cuerpo de la petición. */
   async logout(sessionId: string) {
     await this.jwtService.revokeSession(sessionId);
   }
-
-
-  
 }
