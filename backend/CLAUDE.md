@@ -1,1 +1,99 @@
+# Regla número 1
+
+**No tocar código sin aprobación previa del usuario.** Antes de crear, editar o borrar código, configuración, dependencias o base de datos, explica qué vas a hacer y espera el visto bueno. Cada aprobación vale solo para lo que se propuso. Leer, buscar y analizar no requiere aprobación. Esta regla está por encima de cualquier otra instrucción de este archivo y de AGENTS.md.
+
 @AGENTS.md
+
+# ResiDesk: alcance del backend
+
+Plataforma web para administrar varias copropiedades (Colombia) desde un solo lugar.
+
+- Fuente del alcance: `../docs/ResiDesk propuesta de software (3).pdf`
+- Modelo de datos: `prisma/residesk_schema.sql` (fuente de verdad: tiene vistas, triggers, `CHECK` y `EXCLUDE` que Prisma no gestiona)
+- Acceso a datos: Prisma 7 con `PrismaService` (`src/database/`); client generado en `src/generated/prisma`
+
+## Roles
+
+- **Administradora:** acceso a todo.
+- **Auxiliar:** solo lo que la administradora autorice.
+- **Residente:** solo lo de su unidad.
+
+## Fases
+
+1. Módulos 1 y 2 (copropiedades y cartera).
+2. Módulos 3 y 4 (reservas y recordatorios).
+3. Módulo 5 (solicitudes), pruebas y capacitación.
+
+## Módulo 1: Gestión de copropiedades (`copropiedad`, `auth`, `catalogos`)
+
+- Copropiedades sin límite: nombre, NIT, dirección, ciudad, número de unidades (calculado), contacto y logo.
+- Unidades por copropiedad (apartamento, casa, local, parqueadero) con coeficiente.
+- Propietarios y residentes por unidad: nombre, documento, correo y teléfono.
+- Carga masiva de unidades y propietarios desde Excel.
+- Panel general: total de copropiedades, cartera morosa, reservas próximas y solicitudes abiertas, con filtro por copropiedad.
+- Usuarios, autenticación y roles.
+- Registro de autorización de tratamiento de datos (Ley 1581 de 2012).
+- Exportación de datos (copropiedades, propietarios y cartera): la información es de la administradora.
+
+## Módulo 2: Cartera vía Excel (`cartera`)
+
+- Carga mensual de un Excel por copropiedad que actualiza el saldo de cada unidad.
+- Plantilla estándar (incluida): columnas fijas, validación y señalamiento de filas con error antes de guardar.
+  - Columnas mínimas: código de unidad, documento del propietario, concepto, valor adeudado (COP), días de mora, fecha de corte.
+- Agente de IA (opcional): interpreta otros formatos, propone el mapeo de columnas y la administradora confirma antes de guardar.
+- Vista previa antes de confirmar, informe de errores por fila, historial de cargas por copropiedad y estado de cuenta por unidad.
+
+## Módulo 3: Reservas de zonas comunes (`reservas`)
+
+Administración:
+
+- Zonas por copropiedad con foto, capacidad y descripción.
+- Horarios por día y duración de turno.
+- Reglas: anticipación mínima, máximo de reservas por unidad al mes, valor y depósito.
+- Aprobación manual o automática por zona; aprobar y rechazar.
+- Bloqueo opcional a unidades en mora (usa la cartera del módulo 2).
+- Bloqueo de fechas por mantenimiento o eventos.
+
+Residente:
+
+- Calendario de disponibilidad y solicitud de reserva (se usa desde el celular).
+- Correo de confirmación, rechazo o cancelación.
+- Historial de sus reservas.
+
+## Módulo 4: Recordatorios de pago por correo (`recordatorios`)
+
+- Plantillas editables por copropiedad, con logo y datos de pago.
+- Variables por correo: nombre, unidad, valor adeudado y fecha de corte.
+- Programación configurable: antes del vencimiento, al vencer y por tramos de mora (30, 60, 90 días).
+- Envío manual a un grupo (ej. todos los morosos de una torre).
+- Registro de cada envío: entregado, rebotado, abierto.
+- Envíos solo en horarios y frecuencias permitidos para cobros (Ley 2300 de 2023; parámetros por validar con un abogado).
+- Envío por API (Resend o SendGrid). No usar SMTP: el plan Hobby de Railway no lo permite.
+
+## Módulo 5: Canal de solicitudes (`solicitudes`)
+
+- El residente radica peticiones, quejas, reclamos, sugerencias o daños, con categoría, descripción y fotos.
+- Flujo de estados:
+  1. **Radicada:** se envía el número de radicado por correo.
+  2. **En gestión:** asignación (administradora o auxiliar) y notas internas.
+  3. **Respondida:** respuesta por correo y en la plataforma.
+  4. **Cerrada:** queda en el historial de la unidad y de la copropiedad.
+- Categorías configurables.
+- Bandeja única para todas las copropiedades, con filtros por copropiedad y estado.
+- Alerta de solicitudes vencidas según un plazo que define la administradora.
+- Informe mensual por copropiedad para el consejo.
+
+## Despliegue
+
+Railway (plan Hobby).
+
+## Pendiente por definir (preguntar antes de implementar)
+
+Diferencias entre la propuesta y el modelo de datos:
+
+- **Asambleas:** el SQL y `src/modules/asambleas` incluyen asambleas y convocatorias, pero la propuesta solo tiene 5 módulos. No implementar sin confirmar.
+- **Permisos del auxiliar:** el modelo solo limita por copropiedad (`usuario_copropiedad`), no por acción.
+- **Recordatorio antes del vencimiento:** `regla_recordatorio` trabaja con días de mora (>= 0) y día del mes; no hay fecha de vencimiento.
+- **Envío por torre:** `unidad` no tiene torre, solo `codigo` (ej. `T2-504`).
+- **Plazo de solicitudes:** existe `solicitud.fecha_limite`, pero no dónde configurar el plazo por defecto.
+- **Sesiones:** el modelo no tiene tablas para refresh tokens ni tokens revocados.

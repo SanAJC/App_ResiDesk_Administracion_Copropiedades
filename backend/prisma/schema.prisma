@@ -351,12 +351,6 @@ model reserva {
   @@index([zona_comun_id, inicio], map: "ix_reserva_zona_inicio")
 }
 
-model rol {
-  id      Int       @id @db.SmallInt
-  nombre  String    @unique @db.VarChar(30)
-  usuario usuario[]
-}
-
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model saldo_cartera {
   id                BigInt         @id @default(autoincrement())
@@ -479,19 +473,19 @@ model unidad_persona {
 model usuario {
   id                    Int                     @id @default(autoincrement())
   persona_id            Int?
-  rol_id                Int                     @db.SmallInt
-  correo_login          String                  @db.VarChar(120)
+  correo_login          String                  @unique(map: "uq_usuario_correo_login") @db.VarChar(120)
   password_hash         String
   activo                Boolean                 @default(true)
   ultimo_acceso         DateTime?               @db.Timestamptz(6)
+  rol                   Rol
   asamblea              asamblea[]
   carga_cartera         carga_cartera[]
   envio_lote            envio_lote[]
   reserva               reserva[]
   seguimiento_solicitud seguimiento_solicitud[]
+  sesion                sesion[]
   solicitud             solicitud[]
   persona               persona?                @relation(fields: [persona_id], references: [id], onUpdate: NoAction)
-  rol                   rol                     @relation(fields: [rol_id], references: [id], onUpdate: NoAction)
   usuario_copropiedad   usuario_copropiedad[]
 
   @@index([persona_id], map: "ix_usuario_persona")
@@ -528,4 +522,24 @@ model zona_comun {
   copropiedad            copropiedad    @relation(fields: [copropiedad_id], references: [id], onUpdate: NoAction)
 
   @@unique([copropiedad_id, nombre], map: "uq_zona_nombre")
+}
+
+model sesion {
+  id          String    @id @db.Uuid
+  usuario_id  Int
+  token_hash  String    @db.Char(64)
+  expira_en   DateTime  @db.Timestamptz(6)
+  revocada_en DateTime? @db.Timestamptz(6)
+  creado_en   DateTime  @default(now()) @db.Timestamptz(6)
+  usuario     usuario   @relation(fields: [usuario_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([usuario_id], map: "ix_sesion_usuario")
+}
+
+enum Rol {
+  ADMINISTRADOR
+  AUXILIAR
+  RESIDENTE
+
+  @@map("rol")
 }

@@ -147,21 +147,28 @@ CREATE TABLE unidad_persona (
 -- SEGURIDAD Y DATOS PERSONALES (Ley 1581 de 2012)
 -- =====================================================================
 
-CREATE TABLE rol (
-    id      smallint    PRIMARY KEY,
-    nombre  varchar(30) NOT NULL UNIQUE
-);
+CREATE TYPE rol AS ENUM ('ADMINISTRADOR', 'AUXILIAR', 'RESIDENTE');
 
 CREATE TABLE usuario (
     id             integer      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     persona_id     integer      REFERENCES persona(id) ON DELETE SET NULL,
-    rol_id         smallint     NOT NULL REFERENCES rol(id) ON DELETE RESTRICT,
+    rol            rol          NOT NULL,
     correo_login   varchar(120) NOT NULL,
     password_hash  text         NOT NULL,
     activo         boolean      NOT NULL DEFAULT true,
     ultimo_acceso  timestamptz
 );
-CREATE UNIQUE INDEX uq_usuario_correo_login ON usuario (lower(correo_login));
+CREATE UNIQUE INDEX uq_usuario_correo_login ON usuario (correo_login);  -- la app guarda el correo en minúsculas
+
+-- Una fila por inicio de sesión (dispositivo). Solo se guarda el hash del refresh token vigente.
+CREATE TABLE sesion (
+    id           uuid        PRIMARY KEY,
+    usuario_id   integer     NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
+    token_hash   char(64)    NOT NULL,
+    expira_en    timestamptz NOT NULL,
+    revocada_en  timestamptz,
+    creado_en    timestamptz NOT NULL DEFAULT now()
+);
 
 -- Copropiedades a las que tiene acceso cada usuario (auxiliares, residentes)
 CREATE TABLE usuario_copropiedad (
@@ -452,6 +459,7 @@ CREATE INDEX ix_copropiedad_ciudad        ON copropiedad (ciudad_id);
 CREATE INDEX ix_unidad_tipo               ON unidad (tipo_unidad_id);
 CREATE INDEX ix_unidad_persona_persona    ON unidad_persona (persona_id);
 CREATE INDEX ix_usuario_persona           ON usuario (persona_id);
+CREATE INDEX ix_sesion_usuario            ON sesion (usuario_id);
 CREATE INDEX ix_usuario_copropiedad_cop   ON usuario_copropiedad (copropiedad_id);
 CREATE INDEX ix_autorizacion_persona      ON autorizacion_datos (persona_id);
 CREATE INDEX ix_carga_copropiedad_fecha   ON carga_cartera (copropiedad_id, fecha_corte DESC);
@@ -622,7 +630,5 @@ INSERT INTO estado_solicitud (id, nombre) VALUES
 INSERT INTO tipo_asamblea (id, nombre) VALUES (1, 'Ordinaria'), (2, 'Extraordinaria');
 
 INSERT INTO modalidad_asamblea (id, nombre) VALUES (1, 'Presencial'), (2, 'Virtual'), (3, 'Mixta');
-
-INSERT INTO rol (id, nombre) VALUES (1, 'Administrador'), (2, 'Auxiliar'), (3, 'Residente');
 
 COMMIT;
