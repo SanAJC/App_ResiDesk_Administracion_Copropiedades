@@ -1,0 +1,531 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  importFileExtension = "js"
+  moduleFormat        = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model adjunto_solicitud {
+  id             Int       @id @default(autoincrement())
+  solicitud_id   Int
+  nombre_archivo String    @db.VarChar(200)
+  url            String
+  tipo_mime      String    @db.VarChar(80)
+  solicitud      solicitud @relation(fields: [solicitud_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([solicitud_id], map: "ix_adjunto_solicitud")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model asamblea {
+  id                      Int                       @id @default(autoincrement())
+  copropiedad_id          Int
+  tipo_asamblea_id        Int                       @db.SmallInt
+  modalidad_asamblea_id   Int                       @db.SmallInt
+  fecha_hora              DateTime                  @db.Timestamptz(6)
+  lugar                   String?                   @db.VarChar(150)
+  enlace_virtual          String?
+  creado_por              Int
+  copropiedad             copropiedad               @relation(fields: [copropiedad_id], references: [id], onUpdate: NoAction)
+  usuario                 usuario                   @relation(fields: [creado_por], references: [id], onUpdate: NoAction)
+  modalidad_asamblea      modalidad_asamblea        @relation(fields: [modalidad_asamblea_id], references: [id], onUpdate: NoAction)
+  tipo_asamblea           tipo_asamblea             @relation(fields: [tipo_asamblea_id], references: [id], onUpdate: NoAction)
+  confirmacion_asistencia confirmacion_asistencia[]
+  convocatoria            convocatoria[]
+  documento_asamblea      documento_asamblea[]
+  punto_orden_dia         punto_orden_dia[]
+
+  @@index([copropiedad_id, fecha_hora(sort: Desc)], map: "ix_asamblea_copropiedad")
+}
+
+model autorizacion_datos {
+  id               Int      @id @default(autoincrement())
+  persona_id       Int
+  version_politica String   @db.VarChar(10)
+  medio            String   @db.VarChar(30)
+  aceptada         Boolean
+  fecha            DateTime @default(now()) @db.Timestamptz(6)
+  persona          persona  @relation(fields: [persona_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([persona_id], map: "ix_autorizacion_persona")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model bloqueo_zona {
+  id            Int        @id @default(autoincrement())
+  zona_comun_id Int
+  inicio        DateTime   @db.Timestamptz(6)
+  fin           DateTime   @db.Timestamptz(6)
+  motivo        String     @db.VarChar(150)
+  zona_comun    zona_comun @relation(fields: [zona_comun_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([zona_comun_id, inicio], map: "ix_bloqueo_zona")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model carga_cartera {
+  id             Int             @id @default(autoincrement())
+  copropiedad_id Int
+  usuario_id     Int
+  archivo_nombre String          @db.VarChar(200)
+  archivo_url    String
+  fecha_corte    DateTime        @db.Date
+  metodo         String          @default("plantilla") @db.VarChar(15)
+  estado         String          @default("procesando") @db.VarChar(15)
+  filas_total    Int             @default(0)
+  creado_en      DateTime        @default(now()) @db.Timestamptz(6)
+  copropiedad    copropiedad     @relation(fields: [copropiedad_id], references: [id], onUpdate: NoAction)
+  usuario        usuario         @relation(fields: [usuario_id], references: [id], onUpdate: NoAction)
+  convocatoria   convocatoria[]
+  error_carga    error_carga[]
+  saldo_cartera  saldo_cartera[]
+
+  @@index([copropiedad_id, fecha_corte(sort: Desc)], map: "ix_carga_copropiedad_fecha")
+}
+
+model categoria_solicitud {
+  id        Int         @id @default(autoincrement()) @db.SmallInt
+  nombre    String      @unique @db.VarChar(60)
+  solicitud solicitud[]
+}
+
+model ciudad {
+  id              Int           @id @default(autoincrement())
+  departamento_id Int           @db.SmallInt
+  nombre          String        @db.VarChar(80)
+  departamento    departamento  @relation(fields: [departamento_id], references: [id], onUpdate: NoAction)
+  copropiedad     copropiedad[]
+
+  @@unique([departamento_id, nombre], map: "uq_ciudad")
+}
+
+model concepto_cobro {
+  id            Int             @id @default(autoincrement()) @db.SmallInt
+  nombre        String          @unique @db.VarChar(60)
+  saldo_cartera saldo_cartera[]
+}
+
+model confirmacion_asistencia {
+  id            Int      @id @default(autoincrement())
+  asamblea_id   Int
+  unidad_id     Int
+  persona_id    Int
+  asistira      Boolean
+  respondido_en DateTime @default(now()) @db.Timestamptz(6)
+  asamblea      asamblea @relation(fields: [asamblea_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  persona       persona  @relation(fields: [persona_id], references: [id], onUpdate: NoAction)
+  unidad        unidad   @relation(fields: [unidad_id], references: [id], onUpdate: NoAction)
+
+  @@unique([asamblea_id, unidad_id], map: "uq_confirmacion")
+  @@index([persona_id], map: "ix_confirmacion_persona")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model convocatoria {
+  id                      Int           @id @default(autoincrement())
+  asamblea_id             Int
+  envio_lote_id           Int           @unique
+  carga_cartera_id        Int
+  recordatorio_dias_antes Int?          @db.SmallInt
+  creado_en               DateTime      @default(now()) @db.Timestamptz(6)
+  asamblea                asamblea      @relation(fields: [asamblea_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  carga_cartera           carga_cartera @relation(fields: [carga_cartera_id], references: [id], onUpdate: NoAction)
+  envio_lote              envio_lote    @relation(fields: [envio_lote_id], references: [id], onUpdate: NoAction)
+
+  @@index([asamblea_id], map: "ix_convocatoria_asamblea")
+}
+
+model copropiedad {
+  id                  Int                   @id @default(autoincrement())
+  nit                 String                @unique @db.VarChar(15)
+  nombre              String                @db.VarChar(120)
+  direccion           String                @db.VarChar(150)
+  ciudad_id           Int
+  telefono            String?               @db.VarChar(20)
+  correo              String?               @db.VarChar(120)
+  logo_url            String?
+  activa              Boolean               @default(true)
+  creado_en           DateTime              @default(now()) @db.Timestamptz(6)
+  asamblea            asamblea[]
+  carga_cartera       carga_cartera[]
+  ciudad              ciudad                @relation(fields: [ciudad_id], references: [id], onUpdate: NoAction)
+  envio_lote          envio_lote[]
+  plantilla_correo    plantilla_correo[]
+  regla_recordatorio  regla_recordatorio[]
+  unidad              unidad[]
+  usuario_copropiedad usuario_copropiedad[]
+  zona_comun          zona_comun[]
+
+  @@index([ciudad_id], map: "ix_copropiedad_ciudad")
+}
+
+model departamento {
+  id     Int      @id @default(autoincrement()) @db.SmallInt
+  nombre String   @unique @db.VarChar(60)
+  ciudad ciudad[]
+}
+
+model documento_asamblea {
+  id          Int      @id @default(autoincrement())
+  asamblea_id Int
+  nombre      String   @db.VarChar(150)
+  url         String
+  asamblea    asamblea @relation(fields: [asamblea_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([asamblea_id], map: "ix_documento_asamblea")
+}
+
+model envio_correo {
+  id               BigInt       @id @default(autoincrement())
+  envio_lote_id    Int
+  persona_id       Int
+  estado_envio_id  Int          @default(1) @db.SmallInt
+  correo_destino   String       @db.VarChar(120)
+  proveedor_msg_id String?      @db.VarChar(100)
+  enviado_en       DateTime?    @db.Timestamptz(6)
+  abierto_en       DateTime?    @db.Timestamptz(6)
+  envio_lote       envio_lote   @relation(fields: [envio_lote_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  estado_envio     estado_envio @relation(fields: [estado_envio_id], references: [id], onUpdate: NoAction)
+  persona          persona      @relation(fields: [persona_id], references: [id], onUpdate: NoAction)
+
+  @@unique([envio_lote_id, persona_id], map: "uq_envio_persona")
+  @@index([estado_envio_id], map: "ix_envio_estado")
+  @@index([persona_id], map: "ix_envio_persona")
+}
+
+model envio_lote {
+  id                    Int                 @id @default(autoincrement())
+  copropiedad_id        Int
+  plantilla_correo_id   Int
+  regla_recordatorio_id Int?
+  creado_por            Int?
+  programado_para       DateTime            @default(now()) @db.Timestamptz(6)
+  creado_en             DateTime            @default(now()) @db.Timestamptz(6)
+  convocatoria          convocatoria?
+  envio_correo          envio_correo[]
+  copropiedad           copropiedad         @relation(fields: [copropiedad_id], references: [id], onUpdate: NoAction)
+  usuario               usuario?            @relation(fields: [creado_por], references: [id], onUpdate: NoAction)
+  plantilla_correo      plantilla_correo    @relation(fields: [plantilla_correo_id], references: [id], onUpdate: NoAction)
+  regla_recordatorio    regla_recordatorio? @relation(fields: [regla_recordatorio_id], references: [id], onUpdate: NoAction)
+
+  @@index([copropiedad_id, programado_para(sort: Desc)], map: "ix_lote_copropiedad")
+}
+
+model error_carga {
+  id               BigInt        @id @default(autoincrement())
+  carga_cartera_id Int
+  fila             Int
+  columna          String?       @db.VarChar(60)
+  mensaje          String
+  carga_cartera    carga_cartera @relation(fields: [carga_cartera_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([carga_cartera_id], map: "ix_error_carga")
+}
+
+model estado_envio {
+  id           Int            @id @db.SmallInt
+  nombre       String         @unique @db.VarChar(30)
+  envio_correo envio_correo[]
+}
+
+model estado_reserva {
+  id      Int       @id @db.SmallInt
+  nombre  String    @unique @db.VarChar(30)
+  reserva reserva[]
+}
+
+model estado_solicitud {
+  id        Int         @id @db.SmallInt
+  nombre    String      @unique @db.VarChar(30)
+  solicitud solicitud[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model horario_zona {
+  id                 Int        @id @default(autoincrement())
+  zona_comun_id      Int
+  dia_semana         Int        @db.SmallInt
+  hora_inicio        DateTime   @db.Time(6)
+  hora_fin           DateTime   @db.Time(6)
+  duracion_turno_min Int
+  zona_comun         zona_comun @relation(fields: [zona_comun_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([zona_comun_id], map: "ix_horario_zona")
+}
+
+model modalidad_asamblea {
+  id       Int        @id @db.SmallInt
+  nombre   String     @unique @db.VarChar(30)
+  asamblea asamblea[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model persona {
+  id                      Int                       @id @default(autoincrement())
+  tipo_documento_id       Int                       @db.SmallInt
+  numero_documento        String                    @db.VarChar(20)
+  nombres                 String                    @db.VarChar(80)
+  apellidos               String                    @db.VarChar(80)
+  correo                  String?                   @db.VarChar(120)
+  telefono                String?                   @db.VarChar(20)
+  autorizacion_datos      autorizacion_datos[]
+  confirmacion_asistencia confirmacion_asistencia[]
+  envio_correo            envio_correo[]
+  tipo_documento          tipo_documento            @relation(fields: [tipo_documento_id], references: [id], onUpdate: NoAction)
+  reserva                 reserva[]
+  solicitud               solicitud[]
+  unidad_persona          unidad_persona[]
+  usuario                 usuario[]
+
+  @@unique([tipo_documento_id, numero_documento], map: "uq_persona_documento")
+}
+
+model plantilla_correo {
+  id                 Int                  @id @default(autoincrement())
+  copropiedad_id     Int?
+  nombre             String               @db.VarChar(80)
+  asunto             String               @db.VarChar(200)
+  cuerpo_html        String
+  activa             Boolean              @default(true)
+  envio_lote         envio_lote[]
+  copropiedad        copropiedad?         @relation(fields: [copropiedad_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  regla_recordatorio regla_recordatorio[]
+
+  @@index([copropiedad_id], map: "ix_plantilla_copropiedad")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model punto_orden_dia {
+  id          Int      @id @default(autoincrement())
+  asamblea_id Int
+  orden       Int      @db.SmallInt
+  descripcion String   @db.VarChar(300)
+  asamblea    asamblea @relation(fields: [asamblea_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([asamblea_id, orden], map: "uq_punto_orden")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model regla_recordatorio {
+  id                  Int              @id @default(autoincrement())
+  copropiedad_id      Int
+  plantilla_correo_id Int
+  nombre              String           @db.VarChar(80)
+  dias_mora_desde     Int              @default(0)
+  dias_mora_hasta     Int?
+  dia_envio_mes       Int              @db.SmallInt
+  hora_envio          DateTime         @default(dbgenerated("'09:00:00'::time without time zone")) @db.Time(6)
+  activa              Boolean          @default(true)
+  envio_lote          envio_lote[]
+  copropiedad         copropiedad      @relation(fields: [copropiedad_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  plantilla_correo    plantilla_correo @relation(fields: [plantilla_correo_id], references: [id], onUpdate: NoAction)
+
+  @@index([copropiedad_id], map: "ix_regla_copropiedad")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This table contains exclusion constraints and requires additional setup for migrations. Visit https://pris.ly/d/exclusion-constraints for more info.
+model reserva {
+  id                Int            @id @default(autoincrement())
+  zona_comun_id     Int
+  unidad_id         Int
+  persona_id        Int
+  estado_reserva_id Int            @default(1) @db.SmallInt
+  inicio            DateTime       @db.Timestamptz(6)
+  fin               DateTime       @db.Timestamptz(6)
+  observacion       String?
+  resuelto_por      Int?
+  resuelto_en       DateTime?      @db.Timestamptz(6)
+  creado_en         DateTime       @default(now()) @db.Timestamptz(6)
+  estado_reserva    estado_reserva @relation(fields: [estado_reserva_id], references: [id], onUpdate: NoAction)
+  persona           persona        @relation(fields: [persona_id], references: [id], onUpdate: NoAction)
+  usuario           usuario?       @relation(fields: [resuelto_por], references: [id], onUpdate: NoAction)
+  unidad            unidad         @relation(fields: [unidad_id], references: [id], onUpdate: NoAction)
+  zona_comun        zona_comun     @relation(fields: [zona_comun_id], references: [id], onUpdate: NoAction)
+
+  @@index([unidad_id], map: "ix_reserva_unidad")
+  @@index([zona_comun_id, inicio], map: "ix_reserva_zona_inicio")
+}
+
+model rol {
+  id      Int       @id @db.SmallInt
+  nombre  String    @unique @db.VarChar(30)
+  usuario usuario[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model saldo_cartera {
+  id                BigInt         @id @default(autoincrement())
+  carga_cartera_id  Int
+  unidad_id         Int
+  concepto_cobro_id Int            @db.SmallInt
+  valor             Decimal        @db.Decimal(14, 2)
+  dias_mora         Int            @default(0)
+  carga_cartera     carga_cartera  @relation(fields: [carga_cartera_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  concepto_cobro    concepto_cobro @relation(fields: [concepto_cobro_id], references: [id], onUpdate: NoAction)
+  unidad            unidad         @relation(fields: [unidad_id], references: [id], onUpdate: NoAction)
+
+  @@unique([carga_cartera_id, unidad_id, concepto_cobro_id], map: "uq_saldo")
+  @@index([unidad_id], map: "ix_saldo_unidad")
+}
+
+model seguimiento_solicitud {
+  id           Int       @id @default(autoincrement())
+  solicitud_id Int
+  usuario_id   Int?
+  mensaje      String
+  es_interno   Boolean   @default(false)
+  creado_en    DateTime  @default(now()) @db.Timestamptz(6)
+  solicitud    solicitud @relation(fields: [solicitud_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  usuario      usuario?  @relation(fields: [usuario_id], references: [id], onUpdate: NoAction)
+
+  @@index([solicitud_id], map: "ix_seguimiento_solicitud")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model solicitud {
+  id                     Int                     @id @default(autoincrement())
+  radicado               String                  @unique @default(dbgenerated("((('SOL-'::text || to_char(now(), 'YYYY'::text)) || '-'::text) || lpad((nextval('seq_radicado'::regclass))::text, 6, '0'::text))")) @db.VarChar(20)
+  unidad_id              Int
+  persona_id             Int
+  categoria_solicitud_id Int                     @db.SmallInt
+  estado_solicitud_id    Int                     @default(1) @db.SmallInt
+  asunto                 String                  @db.VarChar(150)
+  descripcion            String
+  asignado_a             Int?
+  fecha_limite           DateTime?               @db.Date
+  creado_en              DateTime                @default(now()) @db.Timestamptz(6)
+  cerrado_en             DateTime?               @db.Timestamptz(6)
+  adjunto_solicitud      adjunto_solicitud[]
+  seguimiento_solicitud  seguimiento_solicitud[]
+  usuario                usuario?                @relation(fields: [asignado_a], references: [id], onUpdate: NoAction)
+  categoria_solicitud    categoria_solicitud     @relation(fields: [categoria_solicitud_id], references: [id], onUpdate: NoAction)
+  estado_solicitud       estado_solicitud        @relation(fields: [estado_solicitud_id], references: [id], onUpdate: NoAction)
+  persona                persona                 @relation(fields: [persona_id], references: [id], onUpdate: NoAction)
+  unidad                 unidad                  @relation(fields: [unidad_id], references: [id], onUpdate: NoAction)
+
+  @@index([asignado_a], map: "ix_solicitud_asignado")
+  @@index([estado_solicitud_id], map: "ix_solicitud_estado")
+  @@index([unidad_id], map: "ix_solicitud_unidad")
+}
+
+model tipo_asamblea {
+  id       Int        @id @db.SmallInt
+  nombre   String     @unique @db.VarChar(30)
+  asamblea asamblea[]
+}
+
+model tipo_documento {
+  id      Int       @id @default(autoincrement()) @db.SmallInt
+  codigo  String    @unique @db.VarChar(5)
+  nombre  String    @db.VarChar(40)
+  persona persona[]
+}
+
+model tipo_unidad {
+  id     Int      @id @default(autoincrement()) @db.SmallInt
+  nombre String   @unique @db.VarChar(40)
+  unidad unidad[]
+}
+
+model tipo_vinculo {
+  id             Int              @id @default(autoincrement()) @db.SmallInt
+  nombre         String           @unique @db.VarChar(30)
+  unidad_persona unidad_persona[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model unidad {
+  id                      Int                       @id @default(autoincrement())
+  copropiedad_id          Int
+  tipo_unidad_id          Int                       @db.SmallInt
+  codigo                  String                    @db.VarChar(20)
+  coeficiente             Decimal                   @db.Decimal(7, 4)
+  area_m2                 Decimal?                  @db.Decimal(8, 2)
+  confirmacion_asistencia confirmacion_asistencia[]
+  reserva                 reserva[]
+  saldo_cartera           saldo_cartera[]
+  solicitud               solicitud[]
+  copropiedad             copropiedad               @relation(fields: [copropiedad_id], references: [id], onUpdate: NoAction)
+  tipo_unidad             tipo_unidad               @relation(fields: [tipo_unidad_id], references: [id], onUpdate: NoAction)
+  unidad_persona          unidad_persona[]
+
+  @@unique([copropiedad_id, codigo], map: "uq_unidad_codigo")
+  @@index([tipo_unidad_id], map: "ix_unidad_tipo")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model unidad_persona {
+  id              Int          @id @default(autoincrement())
+  unidad_id       Int
+  persona_id      Int
+  tipo_vinculo_id Int          @db.SmallInt
+  es_principal    Boolean      @default(false)
+  fecha_inicio    DateTime     @default(dbgenerated("CURRENT_DATE")) @db.Date
+  fecha_fin       DateTime?    @db.Date
+  persona         persona      @relation(fields: [persona_id], references: [id], onUpdate: NoAction)
+  tipo_vinculo    tipo_vinculo @relation(fields: [tipo_vinculo_id], references: [id], onUpdate: NoAction)
+  unidad          unidad       @relation(fields: [unidad_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([unidad_id, persona_id, tipo_vinculo_id, fecha_inicio], map: "uq_unidad_persona")
+  @@index([persona_id], map: "ix_unidad_persona_persona")
+}
+
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model usuario {
+  id                    Int                     @id @default(autoincrement())
+  persona_id            Int?
+  rol_id                Int                     @db.SmallInt
+  correo_login          String                  @db.VarChar(120)
+  password_hash         String
+  activo                Boolean                 @default(true)
+  ultimo_acceso         DateTime?               @db.Timestamptz(6)
+  asamblea              asamblea[]
+  carga_cartera         carga_cartera[]
+  envio_lote            envio_lote[]
+  reserva               reserva[]
+  seguimiento_solicitud seguimiento_solicitud[]
+  solicitud             solicitud[]
+  persona               persona?                @relation(fields: [persona_id], references: [id], onUpdate: NoAction)
+  rol                   rol                     @relation(fields: [rol_id], references: [id], onUpdate: NoAction)
+  usuario_copropiedad   usuario_copropiedad[]
+
+  @@index([persona_id], map: "ix_usuario_persona")
+}
+
+model usuario_copropiedad {
+  usuario_id     Int
+  copropiedad_id Int
+  copropiedad    copropiedad @relation(fields: [copropiedad_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  usuario        usuario     @relation(fields: [usuario_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([usuario_id, copropiedad_id])
+  @@index([copropiedad_id], map: "ix_usuario_copropiedad_cop")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model zona_comun {
+  id                     Int            @id @default(autoincrement())
+  copropiedad_id         Int
+  nombre                 String         @db.VarChar(80)
+  descripcion            String?
+  capacidad              Int?
+  foto_url               String?
+  valor_reserva          Decimal        @default(0) @db.Decimal(12, 2)
+  valor_deposito         Decimal        @default(0) @db.Decimal(12, 2)
+  anticipacion_min_horas Int            @default(24)
+  max_reservas_mes       Int?
+  requiere_aprobacion    Boolean        @default(true)
+  bloquea_morosos        Boolean        @default(false)
+  activa                 Boolean        @default(true)
+  bloqueo_zona           bloqueo_zona[]
+  horario_zona           horario_zona[]
+  reserva                reserva[]
+  copropiedad            copropiedad    @relation(fields: [copropiedad_id], references: [id], onUpdate: NoAction)
+
+  @@unique([copropiedad_id, nombre], map: "uq_zona_nombre")
+}

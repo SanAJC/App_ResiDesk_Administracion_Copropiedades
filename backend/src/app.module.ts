@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { createObserveModule } from '@nestjs/observe';
+import { DatabaseModule } from './database/database.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CopropiedadModule } from './modules/copropiedad/copropiedad.module.js';
 import { CatalogosModule } from './modules/catalogos/catalogos.module.js';
@@ -22,6 +23,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
       serviceId: 'backend',
     }),
+    DatabaseModule,
     AuthModule,
     CopropiedadModule,
     CatalogosModule,

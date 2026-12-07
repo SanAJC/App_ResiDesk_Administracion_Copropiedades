@@ -1,0 +1,26 @@
+name: residesk
+
+services:
+  db:
+    image: postgres:16
+    container_name: residesk-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: residesk
+      POSTGRES_PASSWORD: residesk_dev
+      POSTGRES_DB: residesk
+    ports:
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - residesk_pgdata:/var/lib/postgresql/data
+      # Se ejecuta solo la primera vez, cuando el volumen está vacío
+      - ./prisma/residesk_schema.sql:/docker-entrypoint-initdb.d/01_residesk_schema.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U residesk -d residesk']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  residesk_pgdata:
+    name: residesk_pgdata
