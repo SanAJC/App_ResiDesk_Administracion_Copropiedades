@@ -3,6 +3,9 @@
 /node_modules
 /build
 
+# Archivos subidos
+/uploads
+
 
 # TypeScript build cache
 *.tsbuildinfo

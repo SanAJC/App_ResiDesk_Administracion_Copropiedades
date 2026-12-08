@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { createObserveModule } from '@nestjs/observe';
+import { StorageModule } from '@nestjs/storage';
 import { DatabaseModule } from './database/database.module.js';
+import { storageOptions } from './storage/storage.options.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CopropiedadModule } from './modules/copropiedad/copropiedad.module.js';
 import { CatalogosModule } from './modules/catalogos/catalogos.module.js';
@@ -24,6 +26,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       serviceId: 'backend',
     }),
     DatabaseModule,
+    StorageModule.forRootAsync({ useFactory: storageOptions }),
     AuthModule,
     CopropiedadModule,
     CatalogosModule,
