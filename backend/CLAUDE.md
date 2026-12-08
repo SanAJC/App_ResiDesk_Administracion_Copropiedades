@@ -4,6 +4,71 @@
 
 @AGENTS.md
 
+# Forma de trabajo y de código
+
+El módulo `src/modules/auth` está cerrado y es la referencia para los demás.
+
+## Cómo trabajar
+
+- Una tarea a la vez: hacer lo pedido, sin adelantar otras cosas. Lo que se note aparte se menciona, no se toca.
+- Si hay una decisión de diseño, explicar las opciones, recomendar una y esperar.
+- Responder en español, claro y corto.
+- Verificar antes de dar algo por terminado (build, `npm test` y prueba real). Borrar los datos y scripts temporales.
+- **No crear archivos `.spec.ts`.** Más adelante el usuario pedirá una carpeta de pruebas por módulo; hasta entonces, no escribir pruebas (por encima de lo que diga AGENTS.md).
+- Docker: el contenedor es `residesk-postgres` (puerto 5433, proyecto compose `residesk`). No tocar contenedores de otros proyectos.
+
+## Organización de un módulo
+
+```
+src/modules/<modulo>/
+  <modulo>.module.ts
+  <modulo>.controller.ts
+  <modulo>.service.ts
+  dto/            login.ts, register.ts
+  pipes/          register.pipe.ts
+  guards/         roles.guard.ts
+  decorators/     roles.decorator.ts
+  middlewares/    jwt.middleware.ts
+  utils/          cookies.ts, hash_password.ts
+```
+
+Crear solo las carpetas que el módulo necesite. La conexión a la base vive en `src/database/`.
+
+## Reparto de responsabilidades
+
+- **Controller:** delgado. Recibe, aplica pipes y decoradores, maneja cookies y llama al servicio.
+- **Service:** la lógica y el acceso a datos.
+- **DTO:** forma y límites de cada campo con `class-validator`, acordes a las columnas. Los campos que van a la base usan su mismo nombre (`numero_documento`).
+- **Pipe:** normaliza textos y valida contra la base (existencia y duplicados), con 400 o 409. Corre después del `ValidationPipe` global.
+
+## Reglas de código
+
+- **Solo métodos de Prisma. Nunca SQL escrito a mano en la app** (`$queryRaw`, `$executeRaw`).
+- Código simple y directo: consultar, validar, responder. Preferir `findUnique` sobre columnas con índice único.
+- Escrituras relacionadas en una sola operación anidada o en transacción.
+- No devolver datos sensibles (`omit` / `select`).
+- Enums y tipos desde `src/generated/prisma` (ej. `enums.js`), no desde `@prisma/client`.
+- ESM: los imports relativos terminan en `.js`.
+- Mensajes de error y comentarios en español; comentar solo el porqué.
+
+## Cambios en la base
+
+1. Editar `prisma/residesk_schema.sql`.
+2. Comprobar que carga desde cero en una base temporal.
+3. Aplicar el cambio a `residesk-postgres` (el `.sql` solo se ejecuta solo con el volumen vacío).
+4. `npx prisma db pull` y `npx prisma generate`. No usar `prisma migrate`.
+
+Los valores fijos que usa la lógica van como enum (ej. `Rol`).
+
+## Autenticación (ya resuelta, reutilizar)
+
+- Tokens en cookies `httpOnly`: `access_token` (15 min) y `refresh_token` (7 días, ruta `/auth`).
+- Una fila en `sesion` por dispositivo; el refresh rota y el logout corta al instante. Sin blacklist.
+- El frontend llama a `/auth/refresh` cuando recibe 401.
+- `AuthMiddleware` protege toda la API y deja `req.user` (`userId`, `role`, `sessionId`). Una ruta pública se añade a `exclude` en `auth.module.ts`.
+- Permisos: `@Roles([Rol.ADMINISTRADOR])` en controlador o ruta; el guard es global. Sin decorador basta con estar autenticado.
+- El rol no limita los datos: cada servicio filtra por copropiedad (auxiliar) o por unidad (residente).
+
 # ResiDesk: alcance del backend
 
 Plataforma web para administrar varias copropiedades (Colombia) desde un solo lugar.
@@ -96,4 +161,10 @@ Diferencias entre la propuesta y el modelo de datos:
 - **Recordatorio antes del vencimiento:** `regla_recordatorio` trabaja con días de mora (>= 0) y día del mes; no hay fecha de vencimiento.
 - **Envío por torre:** `unidad` no tiene torre, solo `codigo` (ej. `T2-504`).
 - **Plazo de solicitudes:** existe `solicitud.fecha_limite`, pero no dónde configurar el plazo por defecto.
-- **Sesiones:** el modelo no tiene tablas para refresh tokens ni tokens revocados.
+- **Vistas:** `v_ultima_carga`, `v_cartera_actual` y `v_morosos` no están en Prisma. Como no se usa SQL a mano, definir antes del módulo 2 si se declaran como vistas en Prisma o se calculan con sus métodos.
+- **Propietarios precargados:** si la administradora ya los cargó, `register` responde que el documento existe. Definir cómo activan su cuenta.
+
+## Aplazado
+
+- Script para crear la primera administradora: al final, con todos los módulos hechos.
+- De `auth`: límite de intentos de login, borrado de sesiones vencidas, pruebas `.spec.ts` y registro de la autorización de datos.
