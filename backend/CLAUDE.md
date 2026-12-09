@@ -46,6 +46,12 @@ Cada recurso va en su propio módulo, en su propia carpeta (ej. `unidad` no va d
 - **Solo métodos de Prisma. Nunca SQL escrito a mano en la app** (`$queryRaw`, `$executeRaw`).
 - Código simple y directo: consultar, validar, responder. Preferir `findUnique` sobre columnas con índice único.
 - Escrituras relacionadas en una sola operación anidada o en transacción.
+- **Sin consultas N+1.** El número de consultas no puede crecer con el número de registros:
+  - Relaciones con `include` / `select` anidado en la misma llamada (agrupa por `IN`, como `prefetch_related` de Django); conteos con `_count`.
+  - Nunca consultar ni escribir dentro de un ciclo o `.map`. Para varios registros: `where: { id: { in: [...] } }`, `createMany`, `updateMany`.
+  - Pedir con `select` solo los campos que se usan, y paginar los listados que puedan crecer mucho.
+  - Al hacer un listado o una carga masiva, comprobar con el log de consultas que el número no cambia entre pocos y muchos registros.
+  - `relationLoadStrategy: 'join'` (como `select_related`) está en vista previa: no usarlo sin aprobación.
 - No devolver datos sensibles (`omit` / `select`).
 - Enums y tipos desde `src/generated/prisma` (ej. `enums.js`), no desde `@prisma/client`.
 - ESM: los imports relativos terminan en `.js`.
@@ -105,7 +111,6 @@ Plataforma web para administrar varias copropiedades (Colombia) desde un solo lu
 - Carga mensual de un Excel por copropiedad que actualiza el saldo de cada unidad.
 - Plantilla estándar (incluida): columnas fijas, validación y señalamiento de filas con error antes de guardar.
   - Columnas mínimas: código de unidad, documento del propietario, concepto, valor adeudado (COP), días de mora, fecha de corte.
-- Agente de IA (opcional): interpreta otros formatos, propone el mapeo de columnas y la administradora confirma antes de guardar.
 - Vista previa antes de confirmar, informe de errores por fila, historial de cargas por copropiedad y estado de cuenta por unidad.
 
 ## Módulo 3: Reservas de zonas comunes (`reservas`)

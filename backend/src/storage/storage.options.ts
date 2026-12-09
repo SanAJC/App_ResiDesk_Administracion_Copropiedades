@@ -6,11 +6,14 @@ export function storageOptions(): StorageModuleOptions {
   const appUrl = process.env.APP_URL ?? `http://localhost:${process.env.PORT ?? 3000}`;
 
   return {
+    default: 'logos',
     disks: {
       logos: new LocalDisk({
         root: join(root, 'logos'),
         publicUrl: `${appUrl}/copropiedad/logo`,
       }),
+      // Privado: sin URL pública, la cartera no se sirve a nadie
+      cartera: new LocalDisk({ root: join(root, 'cartera') }),
     },
   };
 }

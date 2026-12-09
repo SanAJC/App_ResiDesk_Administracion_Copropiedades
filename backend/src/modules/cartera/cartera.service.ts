@@ -1,26 +1,261 @@
-import { Injectable } from '@nestjs/common';
-import { CreateCarteraDto } from './dto/create-cartera.dto.js';
-import { UpdateCarteraDto } from './dto/update-cartera.dto.js';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectDisk, StorageDisk, StorageFileNotFoundError } from '@nestjs/storage';
+import type { StoredUpload } from '@nestjs/storage';
+import { crearLibro } from '../../excel/crear_libro.js';
+import { leerHoja } from '../../excel/leer_hoja.js';
+import { PrismaService } from '../../database/prisma.service.js';
+import { normalizarDocumento } from '../persona/utils/documento.js';
+import { aTexto, hoy } from '../persona/utils/fecha.js';
+import {
+  COLUMNAS_CARTERA,
+  ColumnaCartera,
+  FILAS_VISTA_PREVIA,
+  MAX_FILAS,
+  MAX_REPORTE,
+} from './utils/columnas.js';
+import { EstadoCarga } from './utils/estado.js';
+import { normalizarTexto } from './utils/valores.js';
+import { validarFilas } from './utils/validar_filas.js';
 
 @Injectable()
 export class CarteraService {
-  create(createCarteraDto: CreateCarteraDto) {
-    return 'This action adds a new cartera';
+  constructor(
+    private readonly prisma: PrismaService,
+    @InjectDisk('cartera') private readonly disk: StorageDisk,
+  ) {}
+
+  async plantilla() {
+    const conceptos = await this.prisma.concepto_cobro.findMany({ orderBy: { nombre: 'asc' } });
+
+    return crearLibro([
+      { nombre: 'Cartera', encabezados: COLUMNAS_CARTERA },
+      {
+        nombre: 'Instrucciones',
+        encabezados: ['Columna', 'Qué escribir'],
+        anchos: [26, 90],
+        filas: [
+          [ColumnaCartera.CODIGO_UNIDAD, 'Código de la unidad, como está registrado en la copropiedad (ej. T2-504)'],
+          [ColumnaCartera.DOCUMENTO, 'Documento del propietario. Solo se compara con el propietario principal de la unidad'],
+          [ColumnaCartera.CONCEPTO, `Uno de estos: ${conceptos.map((c) => c.nombre).join(', ')}`],
+          [ColumnaCartera.VALOR, 'Valor adeudado en pesos, máximo 2 decimales. Un valor negativo es saldo a favor'],
+          [ColumnaCartera.DIAS_MORA, 'Días de mora (entero de 0 en adelante). Vacío cuenta como 0'],
+          [ColumnaCartera.FECHA_CORTE, 'Fecha del corte (ej. 31/12/2026). Debe ser la misma en todas las filas'],
+          ['Una fila por unidad y concepto', 'No repitas la misma unidad con el mismo concepto. Una unidad que no aparezca se toma como sin deuda'],
+        ],
+      },
+    ]);
   }
 
-  findAll() {
-    return `This action returns all cartera`;
+  async subir(copropiedadId: number, usuarioId: number, archivo: StoredUpload) {
+    try {
+      await this.validarCopropiedad(copropiedadId);
+      const analisis = await this.analizar(copropiedadId, archivo.key);
+
+      if (!analisis.fecha_corte) {
+        throw new BadRequestException({
+          message: 'No se encontró una fecha de corte válida',
+          errores: analisis.errores.slice(0, MAX_REPORTE),
+        });
+      }
+
+      const carga = await this.prisma.carga_cartera.create({
+        data: {
+          copropiedad_id: copropiedadId,
+          usuario_id: usuarioId,
+          archivo_nombre: archivo.originalname.slice(0, 200),
+          // Clave del archivo en el disco privado
+          archivo_url: archivo.key,
+          fecha_corte: new Date(analisis.fecha_corte),
+          // Con errores no se puede confirmar: hay que corregir y volver a subir
+          estado: analisis.errores.length > 0 ? EstadoCarga.FALLIDA : EstadoCarga.PROCESANDO,
+          filas_total: analisis.filas_total,
+          error_carga: {
+            createMany: {
+              data: analisis.errores.slice(0, MAX_REPORTE).map(({ fila, columna, mensaje }) => ({
+                fila,
+                columna,
+                mensaje,
+              })),
+            },
+          },
+        },
+      });
+
+      return { carga: this.respuestaCarga(carga), ...this.reporte(analisis) };
+    } catch (error) {
+      await this.disk.delete(archivo.key);
+      throw error;
+    }
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} cartera`;
+  async findAll(copropiedadId: number) {
+    await this.validarCopropiedad(copropiedadId);
+    const cargas = await this.prisma.carga_cartera.findMany({
+      where: { copropiedad_id: copropiedadId },
+      include: { usuario: { select: { correo_login: true } } },
+      orderBy: { creado_en: 'desc' },
+    });
+    return cargas.map((carga) => this.respuestaCarga(carga));
   }
 
-  update(id: number, updateCarteraDto: UpdateCarteraDto) {
-    return `This action updates a #${id} cartera`;
+  async findOne(copropiedadId: number, id: number) {
+    const carga = await this.buscar(copropiedadId, id);
+    const errores = await this.prisma.error_carga.findMany({
+      where: { carga_cartera_id: id },
+      select: { fila: true, columna: true, mensaje: true },
+      orderBy: { id: 'asc' },
+    });
+
+    // Solo las pendientes tienen vista previa: se vuelve a leer el archivo
+    const reporte =
+      carga.estado === EstadoCarga.PROCESANDO
+        ? this.reporte(await this.analizar(copropiedadId, carga.archivo_url))
+        : null;
+
+    return { carga: this.respuestaCarga(carga), errores, ...reporte };
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} cartera`;
+  async confirmar(copropiedadId: number, id: number) {
+    const carga = await this.buscar(copropiedadId, id);
+    if (carga.estado === EstadoCarga.FALLIDA) {
+      throw new ConflictException('La carga tiene errores: corrige el archivo y vuelve a subirlo');
+    }
+    if (carga.estado !== EstadoCarga.PROCESANDO) {
+      throw new ConflictException('La carga ya fue confirmada');
+    }
+
+    // Se vuelve a validar: las unidades o conceptos pudieron cambiar desde la subida
+    const analisis = await this.analizar(copropiedadId, carga.archivo_url);
+    if (analisis.errores.length > 0) {
+      await this.prisma.carga_cartera.update({
+        where: { id },
+        data: {
+          estado: EstadoCarga.FALLIDA,
+          error_carga: {
+            createMany: {
+              data: analisis.errores.slice(0, MAX_REPORTE).map(({ fila, columna, mensaje }) => ({
+                fila,
+                columna,
+                mensaje,
+              })),
+            },
+          },
+        },
+      });
+      throw new ConflictException('El archivo ya no es válido: revisa los errores y vuelve a subirlo');
+    }
+
+    const confirmada = await this.prisma.$transaction(async (tx) => {
+      // Solo una confirmación puede pasar de procesando a completada
+      const { count } = await tx.carga_cartera.updateMany({
+        where: { id, estado: EstadoCarga.PROCESANDO },
+        data: { estado: EstadoCarga.COMPLETADA },
+      });
+      if (count === 0) {
+        throw new ConflictException('La carga ya fue confirmada');
+      }
+
+      await tx.saldo_cartera.createMany({
+        data: analisis.saldos.map((saldo) => ({
+          carga_cartera_id: id,
+          unidad_id: saldo.unidad_id,
+          concepto_cobro_id: saldo.concepto_cobro_id,
+          valor: saldo.valor,
+          dias_mora: saldo.dias_mora,
+        })),
+      });
+
+      return tx.carga_cartera.findUniqueOrThrow({ where: { id } });
+    });
+
+    return { carga: this.respuestaCarga(confirmada), ...this.reporte(analisis) };
+  }
+
+  private async validarCopropiedad(id: number) {
+    const copropiedad = await this.prisma.copropiedad.findUnique({
+      where: { id },
+      select: { id: true },
+    });
+    if (!copropiedad) {
+      throw new NotFoundException('Copropiedad no encontrada');
+    }
+  }
+
+  private async buscar(copropiedad_id: number, id: number) {
+    const carga = await this.prisma.carga_cartera.findUnique({ where: { id, copropiedad_id } });
+    if (!carga) {
+      throw new NotFoundException('Carga no encontrada');
+    }
+    return carga;
+  }
+
+  /** Lee el archivo y lo valida contra la copropiedad. Todo el contexto se trae de una vez. */
+  private async analizar(copropiedad_id: number, key: string) {
+    let filas;
+    try {
+      const { body } = await this.disk.get(key);
+      filas = await leerHoja(body, COLUMNAS_CARTERA, MAX_FILAS);
+    } catch (error) {
+      if (error instanceof StorageFileNotFoundError) {
+        throw new NotFoundException('El archivo de la carga ya no está disponible');
+      }
+      throw error;
+    }
+
+    const [unidades, conceptos, principales] = await Promise.all([
+      this.prisma.unidad.findMany({ where: { copropiedad_id }, select: { id: true, codigo: true } }),
+      this.prisma.concepto_cobro.findMany(),
+      this.prisma.unidad_persona.findMany({
+        where: { es_principal: true, fecha_fin: null, unidad: { copropiedad_id } },
+        select: { unidad_id: true, persona: { select: { numero_documento: true } } },
+      }),
+    ]);
+
+    const resultado = validarFilas(filas, {
+      unidades: new Map(unidades.map((u) => [u.codigo, u.id])),
+      conceptos: new Map(conceptos.map((c) => [normalizarTexto(c.nombre), c.id])),
+      principales: new Map(
+        principales.map((p) => [p.unidad_id, normalizarDocumento(p.persona.numero_documento)]),
+      ),
+      hoy: hoy(),
+    });
+
+    return { ...resultado, filas_total: filas.length };
+  }
+
+  private reporte(analisis: Awaited<ReturnType<CarteraService['analizar']>>) {
+    const centavos = analisis.saldos.reduce((suma, saldo) => suma + Math.round(saldo.valor * 100), 0);
+    return {
+      resumen: {
+        filas_validas: analisis.saldos.length,
+        filas_con_error: new Set(analisis.errores.map((e) => e.fila)).size,
+        unidades: new Set(analisis.saldos.map((s) => s.unidad_id)).size,
+        total_valor: centavos / 100,
+      },
+      vista_previa: analisis.saldos.slice(0, FILAS_VISTA_PREVIA).map(({ fila, codigo_unidad, concepto, valor, dias_mora }) => ({
+        fila,
+        codigo_unidad,
+        concepto,
+        valor,
+        dias_mora,
+      })),
+      errores: analisis.errores.slice(0, MAX_REPORTE),
+      errores_total: analisis.errores.length,
+      advertencias: analisis.advertencias.slice(0, MAX_REPORTE),
+      advertencias_total: analisis.advertencias.length,
+    };
+  }
+
+  // El archivo es interno: no se devuelve su clave
+  private respuestaCarga<T extends { fecha_corte: Date; archivo_url: string }>({
+    archivo_url,
+    ...carga
+  }: T) {
+    return { ...carga, fecha_corte: aTexto(carga.fecha_corte) };
   }
 }
