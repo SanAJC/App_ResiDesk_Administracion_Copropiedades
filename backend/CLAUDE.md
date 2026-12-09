@@ -32,7 +32,7 @@ src/modules/<modulo>/
   utils/          cookies.ts, hash_password.ts
 ```
 
-Crear solo las carpetas que el módulo necesite. La conexión a la base vive en `src/database/`.
+Cada recurso va en su propio módulo, en su propia carpeta (ej. `unidad` no va dentro de `copropiedad`). Crear solo las carpetas que el módulo necesite. La conexión a la base vive en `src/database/`.
 
 ## Reparto de responsabilidades
 
@@ -49,7 +49,7 @@ Crear solo las carpetas que el módulo necesite. La conexión a la base vive en 
 - No devolver datos sensibles (`omit` / `select`).
 - Enums y tipos desde `src/generated/prisma` (ej. `enums.js`), no desde `@prisma/client`.
 - ESM: los imports relativos terminan en `.js`.
-- Mensajes de error y comentarios en español; comentar solo el porqué.
+- Mensajes de error y comentarios en español; comentarios ligeros, solo el porqué cuando haga falta; nada excesivo.
 
 ## Cambios en la base
 
@@ -89,7 +89,7 @@ Plataforma web para administrar varias copropiedades (Colombia) desde un solo lu
 2. Módulos 3 y 4 (reservas y recordatorios).
 3. Módulo 5 (solicitudes), pruebas y capacitación.
 
-## Módulo 1: Gestión de copropiedades (`copropiedad`, `auth`, `catalogos`)
+## Módulo 1: Gestión de copropiedades (`copropiedad`, `unidad`, `auth`, `catalogos`)
 
 - Copropiedades sin límite: nombre, NIT, dirección, ciudad, número de unidades (calculado), contacto y logo.
 - Unidades por copropiedad (apartamento, casa, local, parqueadero) con coeficiente.

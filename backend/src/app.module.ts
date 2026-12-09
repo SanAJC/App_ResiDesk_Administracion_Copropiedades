@@ -5,6 +5,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { storageOptions } from './storage/storage.options.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CopropiedadModule } from './modules/copropiedad/copropiedad.module.js';
+import { UnidadModule } from './modules/unidad/unidad.module.js';
 import { CatalogosModule } from './modules/catalogos/catalogos.module.js';
 import { CarteraModule } from './modules/cartera/cartera.module.js';
 import { ReservasModule } from './modules/reservas/reservas.module.js';
@@ -29,6 +30,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     StorageModule.forRootAsync({ useFactory: storageOptions }),
     AuthModule,
     CopropiedadModule,
+    UnidadModule,
     CatalogosModule,
     CarteraModule,
     ReservasModule,
