@@ -1,7 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service.js';
 import { LoginDto } from './dto/login.js';
-import { RegisterDto } from './dto/register.js';
+import type { Registro } from './pipes/register.pipe.js';
 import * as bcrypt from 'bcryptjs';
 import { JwtService } from './utils/jwt_generated.js';
 import { hashPassword } from './utils/hash_password.js';
@@ -16,7 +16,7 @@ export class AuthService {
   ) {}
 
 
-  async register( data : RegisterDto){
+  async register( data : Registro){
 
     const handlePassword = await hashPassword(data.password)
 
@@ -25,16 +25,19 @@ export class AuthService {
         correo_login: data.email.toLowerCase(),
         password_hash: handlePassword,
         rol: Rol.RESIDENTE,
-        persona: {
-          create: {
-            tipo_documento_id: data.tipo_documento_id,
-            numero_documento: data.numero_documento,
-            nombres: data.nombres,
-            apellidos: data.apellidos,
-            correo: data.email,
-            telefono: data.telefono,
-          },
-        },
+        // Si la persona ya existe se enlaza, sin cambiar sus datos
+        persona: data.persona_id
+          ? { connect: { id: data.persona_id } }
+          : {
+              create: {
+                tipo_documento_id: data.tipo_documento_id,
+                numero_documento: data.numero_documento,
+                nombres: data.nombres,
+                apellidos: data.apellidos,
+                correo: data.email,
+                telefono: data.telefono,
+              },
+            },
       },
       omit: { password_hash: true }, // no devolver el hash al cliente
     });

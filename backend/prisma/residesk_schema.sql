@@ -149,6 +149,7 @@ CREATE TABLE usuario (
     ultimo_acceso  timestamptz
 );
 CREATE UNIQUE INDEX uq_usuario_correo_login ON usuario (correo_login);  -- la app guarda el correo en minúsculas
+CREATE UNIQUE INDEX uq_usuario_persona ON usuario (persona_id);
 
 -- Una fila por inicio de sesión (dispositivo). Solo se guarda el hash del refresh token vigente.
 CREATE TABLE sesion (

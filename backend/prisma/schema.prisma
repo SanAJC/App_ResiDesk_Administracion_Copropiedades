@@ -260,7 +260,7 @@ model persona {
   reserva                 reserva[]
   solicitud               solicitud[]
   unidad_persona          unidad_persona[]
-  usuario                 usuario[]
+  usuario                 usuario?
 
   @@unique([tipo_documento_id, numero_documento], map: "uq_persona_documento")
 }
@@ -451,7 +451,7 @@ model unidad_persona {
 /// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model usuario {
   id                    Int                     @id @default(autoincrement())
-  persona_id            Int?
+  persona_id            Int?                    @unique(map: "uq_usuario_persona")
   correo_login          String                  @unique(map: "uq_usuario_correo_login") @db.VarChar(120)
   password_hash         String
   activo                Boolean                 @default(true)

@@ -32,7 +32,7 @@ src/modules/<modulo>/
   utils/          cookies.ts, hash_password.ts
 ```
 
-Cada recurso va en su propio módulo, en su propia carpeta (ej. `unidad` no va dentro de `copropiedad`). Crear solo las carpetas que el módulo necesite. La conexión a la base vive en `src/database/`.
+Cada recurso va en su propio módulo, en su propia carpeta (ej. `unidad` no va dentro de `copropiedad`). Excepción: los vínculos `unidad_persona` van dentro de `persona`. Crear solo las carpetas que el módulo necesite. La conexión a la base vive en `src/database/`.
 
 ## Reparto de responsabilidades
 
@@ -89,7 +89,7 @@ Plataforma web para administrar varias copropiedades (Colombia) desde un solo lu
 2. Módulos 3 y 4 (reservas y recordatorios).
 3. Módulo 5 (solicitudes), pruebas y capacitación.
 
-## Módulo 1: Gestión de copropiedades (`copropiedad`, `unidad`, `auth`, `catalogos`)
+## Módulo 1: Gestión de copropiedades (`copropiedad`, `unidad`, `persona`, `auth`, `catalogos`)
 
 - Copropiedades sin límite: nombre, NIT, dirección, ciudad, número de unidades (calculado), contacto y logo.
 - Unidades por copropiedad (apartamento, casa, local, parqueadero) con coeficiente.

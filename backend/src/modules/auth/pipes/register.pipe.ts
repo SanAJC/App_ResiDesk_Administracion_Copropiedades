@@ -1,19 +1,23 @@
 import { BadRequestException, ConflictException, Injectable, PipeTransform } from '@nestjs/common';
 import { PrismaService } from '../../../database/prisma.service.js';
+import { normalizarDocumento } from '../../persona/utils/documento.js';
 import { RegisterDto } from '../dto/register.js';
 
-const MAX_SMALLINT = 32767; // tipo_documento.id es smallint
+const MAX_SMALLINT = 32767; 
+
+
+export type Registro = RegisterDto & { persona_id?: number };
 
 /** Normaliza el registro y revisa contra la base. Corre después del ValidationPipe global. */
 @Injectable()
-export class RegisterPipe implements PipeTransform<RegisterDto, Promise<RegisterDto>> {
+export class RegisterPipe implements PipeTransform<RegisterDto, Promise<Registro>> {
   constructor(private readonly prisma: PrismaService) {}
 
-  async transform(value: RegisterDto): Promise<RegisterDto> {
+  async transform(value: RegisterDto): Promise<Registro> {
     const data: RegisterDto = {
       ...value,
       email: value.email.toLowerCase(),
-      numero_documento: value.numero_documento.trim(),
+      numero_documento: normalizarDocumento(value.numero_documento),
       nombres: value.nombres.trim(),
       apellidos: value.apellidos.trim(),
       telefono: value.telefono?.trim() || undefined,
@@ -42,17 +46,24 @@ export class RegisterPipe implements PipeTransform<RegisterDto, Promise<Register
             numero_documento: data.numero_documento,
           },
         },
-        select: { id: true },
+        select: { id: true, correo: true, usuario: { select: { id: true } } },
       }),
     ]);
 
     if (usuario) {
       throw new ConflictException('El correo ya está registrado');
     }
-    if (persona) {
+    if (!persona) {
+      return data;
+    }
+    if (persona.usuario) {
       throw new ConflictException('El documento ya está registrado');
     }
+    // La cargó la administradora: solo la activa quien tenga el mismo correo
+    if (persona.correo?.toLowerCase() !== data.email) {
+      throw new ConflictException('Los datos no coinciden, comunícate con la administración');
+    }
 
-    return data;
+    return { ...data, persona_id: persona.id };
   }
 }
