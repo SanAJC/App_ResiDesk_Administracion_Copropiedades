@@ -6,6 +6,8 @@ import { AppModule, ObserveInstrument } from './app.module.js';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     instrument: ObserveInstrument,
+    // El webhook de Resend se firma sobre el cuerpo sin modificar
+    rawBody: true,
   });
   app.enableCors({
     origin: (process.env.CORS_ORIGIN ?? 'http://localhost:5173').split(','),

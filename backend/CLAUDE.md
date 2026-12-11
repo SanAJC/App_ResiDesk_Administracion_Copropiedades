@@ -132,13 +132,19 @@ Residente:
 
 ## Módulo 4: Recordatorios de pago por correo (`recordatorios`)
 
-- Plantillas editables por copropiedad, con logo y datos de pago.
+- Plantilla única y fija (no gestionable, decisión del usuario): `src/modules/recordatorios/utils/plantilla.ts`, con el logo de la copropiedad. Sin CRUD de plantillas.
 - Variables por correo: nombre, unidad, valor adeudado y fecha de corte.
 - Programación configurable: antes del vencimiento, al vencer y por tramos de mora (30, 60, 90 días).
 - Envío manual a un grupo (ej. todos los morosos de una torre).
 - Registro de cada envío: entregado, rebotado, abierto.
 - Envíos solo en horarios y frecuencias permitidos para cobros (Ley 2300 de 2023; parámetros por validar con un abogado).
 - Envío por API (Resend o SendGrid). No usar SMTP: el plan Hobby de Railway no lo permite.
+
+Implementado con Resend (SDK `resend`, `src/mail/`). Variables de entorno, que pone el usuario en `.env` (nunca escribirlas yo):
+
+- `RESEND_API_KEY`, `MAIL_FROM` (dirección de un dominio verificado), `RESEND_WEBHOOK_SECRET` (firma del webhook `POST /recordatorios/webhook/resend`, público).
+- `MAIL_LIMITE_DIARIO` (100) y `MAIL_LIMITE_MENSUAL` (3000): topes de recordatorios; dejarlos por debajo del plan de Resend, porque reservas y solicitudes también gastan cupo.
+- Los envíos son filas `PENDIENTE` en `envio_correo`; una tarea cada 10 minutos (`@nestjs/schedule`, hora de Bogotá, franja 07:00-19:00) lanza las reglas del mes y envía en lotes de 100 hasta agotar el cupo. No se envía con cartera de más de 35 días; un pendiente de más de 7 días pasa a `OMITIDO`.
 
 ## Módulo 5: Canal de solicitudes (`solicitudes`)
 
@@ -171,5 +177,6 @@ Diferencias entre la propuesta y el modelo de datos:
 
 ## Aplazado
 
+- Carga de cartera: preguntar qué formato exporta el programa contable de la administradora y ver cómo es un Excel real de los que maneja (hoy solo se acepta `.xlsx` con la plantilla; `.xls` y `.csv` no). Pulirla después de cumplir todos los módulos.
 - Script para crear la primera administradora: al final, con todos los módulos hechos.
 - De `auth`: límite de intentos de login, borrado de sesiones vencidas, pruebas `.spec.ts` y registro de la autorización de datos.

@@ -25,7 +25,7 @@ CREATE EXTENSION IF NOT EXISTS btree_gist;
 -- =====================================================================
 
 CREATE TYPE estado_reserva AS ENUM ('PENDIENTE', 'APROBADA', 'RECHAZADA', 'CANCELADA', 'FINALIZADA');
-CREATE TYPE estado_envio AS ENUM ('PENDIENTE', 'ENVIADO', 'ENTREGADO', 'ABIERTO', 'REBOTADO', 'FALLIDO');
+CREATE TYPE estado_envio AS ENUM ('PENDIENTE', 'ENVIADO', 'ENTREGADO', 'ABIERTO', 'REBOTADO', 'FALLIDO', 'OMITIDO');
 CREATE TYPE estado_solicitud AS ENUM ('RADICADA', 'EN_GESTION', 'RESPONDIDA', 'CERRADA');
 
 CREATE TABLE departamento (
@@ -291,19 +291,9 @@ CREATE TABLE reserva (
 -- Motor de correo compartido: lo usan recordatorios (M4) y convocatorias (M6).
 -- =====================================================================
 
-CREATE TABLE plantilla_correo (
-    id              integer      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    copropiedad_id  integer      REFERENCES copropiedad(id) ON DELETE CASCADE,  -- NULL = plantilla general
-    nombre          varchar(80)  NOT NULL,
-    asunto          varchar(200) NOT NULL,
-    cuerpo_html     text         NOT NULL,   -- admite variables: {{nombre}}, {{unidad}}, {{valor}}, {{fecha_corte}}
-    activa          boolean      NOT NULL DEFAULT true
-);
-
 CREATE TABLE regla_recordatorio (
     id                   integer     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     copropiedad_id       integer     NOT NULL REFERENCES copropiedad(id) ON DELETE CASCADE,
-    plantilla_correo_id  integer     NOT NULL REFERENCES plantilla_correo(id) ON DELETE RESTRICT,
     nombre               varchar(80) NOT NULL,
     dias_mora_desde      integer     NOT NULL DEFAULT 0,
     dias_mora_hasta      integer,
@@ -320,7 +310,6 @@ CREATE TABLE regla_recordatorio (
 CREATE TABLE envio_lote (
     id                     integer     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     copropiedad_id         integer     NOT NULL REFERENCES copropiedad(id) ON DELETE RESTRICT,
-    plantilla_correo_id    integer     NOT NULL REFERENCES plantilla_correo(id) ON DELETE RESTRICT,
     regla_recordatorio_id  integer     REFERENCES regla_recordatorio(id) ON DELETE SET NULL,  -- NULL = envío manual o convocatoria
     creado_por             integer     REFERENCES usuario(id) ON DELETE SET NULL,
     programado_para        timestamptz NOT NULL DEFAULT now(),
@@ -338,6 +327,7 @@ CREATE TABLE envio_correo (
     proveedor_msg_id  varchar(100),           -- id del mensaje en Resend / SendGrid
     enviado_en        timestamptz,
     abierto_en        timestamptz,
+    error             text,                   -- por qué falló o se omitió
     CONSTRAINT uq_envio_persona UNIQUE (envio_lote_id, persona_id)
 );
 
@@ -460,11 +450,11 @@ CREATE INDEX ix_horario_zona              ON horario_zona (zona_comun_id);
 CREATE INDEX ix_bloqueo_zona              ON bloqueo_zona (zona_comun_id, inicio);
 CREATE INDEX ix_reserva_unidad            ON reserva (unidad_id);
 CREATE INDEX ix_reserva_zona_inicio       ON reserva (zona_comun_id, inicio);
-CREATE INDEX ix_plantilla_copropiedad     ON plantilla_correo (copropiedad_id);
 CREATE INDEX ix_regla_copropiedad         ON regla_recordatorio (copropiedad_id);
 CREATE INDEX ix_lote_copropiedad          ON envio_lote (copropiedad_id, programado_para DESC);
 CREATE INDEX ix_envio_persona             ON envio_correo (persona_id);
 CREATE INDEX ix_envio_estado              ON envio_correo (estado);
+CREATE UNIQUE INDEX uq_envio_proveedor_msg ON envio_correo (proveedor_msg_id);
 CREATE INDEX ix_solicitud_unidad          ON solicitud (unidad_id);
 CREATE INDEX ix_solicitud_estado          ON solicitud (estado);
 CREATE INDEX ix_solicitud_asignado        ON solicitud (asignado_a);

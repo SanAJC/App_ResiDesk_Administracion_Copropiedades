@@ -1,0 +1,38 @@
+// Colombia no tiene horario de verano: siempre UTC-5
+export const FRANJA_DESDE = 7 * 60;
+export const FRANJA_HASTA = 19 * 60;
+
+/** Fecha y hora actuales en Colombia, con el inicio del día y del mes. */
+export function enBogota(ahora = new Date()) {
+  const partes = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Bogota',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(ahora)
+      .map((parte) => [parte.type, parte.value]),
+  );
+  const fecha = `${partes.year}-${partes.month}-${partes.day}`;
+
+  return {
+    fecha,
+    dia: Number(partes.day),
+    minutos: Number(partes.hour) * 60 + Number(partes.minute),
+    inicioDia: new Date(`${fecha}T00:00:00-05:00`),
+    inicioMes: new Date(`${partes.year}-${partes.month}-01T00:00:00-05:00`),
+  };
+}
+
+/** Las columnas `time` de Prisma llegan como fecha 1970 en UTC. */
+export function horaAMinutos(hora: Date) {
+  return hora.getUTCHours() * 60 + hora.getUTCMinutes();
+}
+
+export function horaATexto(hora: Date) {
+  return hora.toISOString().slice(11, 16);
+}

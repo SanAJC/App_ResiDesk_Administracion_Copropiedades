@@ -27,6 +27,7 @@
     "@nestjs/mapped-types": "*",
     "@nestjs/observe": "^0.3.0",
     "@nestjs/platform-express": "^12.0.1",
+    "@nestjs/schedule": "^12.0.4",
     "@nestjs/storage": "^1.0.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
@@ -39,6 +40,7 @@
     "pg": "^8.23.1",
     "read-excel-file": "^9.3.25",
     "reflect-metadata": "^0.2.2",
+    "resend": "^6.43.0",
     "rxjs": "^7.8.1",
     "write-excel-file": "^4.1.10"
   },
