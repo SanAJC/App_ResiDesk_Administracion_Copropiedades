@@ -12,6 +12,10 @@ export function storageOptions(): StorageModuleOptions {
         root: join(root, 'logos'),
         publicUrl: `${appUrl}/copropiedad/logo`,
       }),
+      zonas: new LocalDisk({
+        root: join(root, 'zonas'),
+        publicUrl: `${appUrl}/reservas/zonas/foto`,
+      }),
       // Privado: sin URL pública, la cartera no se sirve a nadie
       cartera: new LocalDisk({ root: join(root, 'cartera') }),
     },

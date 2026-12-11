@@ -273,11 +273,14 @@ CREATE TABLE reserva (
     estado estado_reserva NOT NULL DEFAULT 'PENDIENTE',
     inicio             timestamptz NOT NULL,
     fin                timestamptz NOT NULL,
+    valor_reserva      numeric(12,2) NOT NULL DEFAULT 0,   -- valor de la zona al solicitar (informativo)
+    valor_deposito     numeric(12,2) NOT NULL DEFAULT 0,
     observacion        text,
     resuelto_por       integer     REFERENCES usuario(id) ON DELETE SET NULL,
     resuelto_en        timestamptz,
     creado_en          timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT ck_reserva_rango CHECK (fin > inicio),
+    CONSTRAINT ck_reserva_valores CHECK (valor_reserva >= 0 AND valor_deposito >= 0),
     -- Dos reservas pendientes o aprobadas no pueden cruzarse en la misma zona
     CONSTRAINT ex_reserva_cruce EXCLUDE USING gist (
         zona_comun_id WITH =,

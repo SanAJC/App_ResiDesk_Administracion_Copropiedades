@@ -49,10 +49,10 @@ export class MorososService {
   }
 
   // Total adeudado y mora máxima por unidad, solo las que deben algo
-  private async saldos(cargaIds: number[], mora?: Mora) {
+  private async saldos(cargaIds: number[], mora?: Mora, unidad_id?: number) {
     const filas = await this.prisma.saldo_cartera.groupBy({
       by: ['unidad_id'],
-      where: { carga_cartera_id: { in: cargaIds } },
+      where: { carga_cartera_id: { in: cargaIds }, ...(unidad_id && { unidad_id }) },
       _sum: { valor: true },
       _max: { dias_mora: true },
       having: {
@@ -70,6 +70,16 @@ export class MorososService {
         { total: fila._sum.valor!.toNumber(), mora: fila._max.dias_mora ?? 0 },
       ]),
     );
+  }
+
+  /** Si la unidad debe algo con mora según la cartera vigente; sin cartera útil, no hay datos y es false. */
+  async unidadEnMora(copropiedad_id: number, unidad_id: number) {
+    const vigente = (await this.cargasVigentes([copropiedad_id])).get(copropiedad_id);
+    if (!vigente || this.desactualizada(vigente.fecha_corte)) {
+      return false;
+    }
+    const saldos = await this.saldos([vigente.id], { desde: 1 }, unidad_id);
+    return saldos.has(unidad_id);
   }
 
   /** Morosos de una copropiedad que cumplen el filtro, con su propietario principal. */

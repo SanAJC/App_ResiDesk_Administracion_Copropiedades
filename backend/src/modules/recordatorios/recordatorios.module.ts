@@ -22,5 +22,6 @@ import { WebhookService } from './webhook.service.js';
     WebhookService,
     RecordatoriosScheduler,
   ],
+  exports: [MorososService],
 })
 export class RecordatoriosModule {}

@@ -127,8 +127,12 @@ Administración:
 Residente:
 
 - Calendario de disponibilidad y solicitud de reserva (se usa desde el celular).
-- Correo de confirmación, rechazo o cancelación.
+- Correo de confirmación, rechazo o cancelación (decisión del usuario: por ahora el correo solo se usa para los recordatorios de mora; no se implementa).
 - Historial de sus reservas.
+
+Decisiones del usuario: el residente reserva a nombre de su unidad; se reserva un horario (turno) por reserva, no varios; valor y depósito son solo informativos (la app no cobra), y cada reserva guarda el valor vigente al solicitarla; todo en hora de Bogotá; `bloquea_morosos` usa la cartera vigente y no bloquea si no hay cartera o tiene más de 35 días.
+
+Implementado (`src/modules/reservas`): zonas, horarios, bloqueos, disponibilidad, reservas. Una reserva es un turno completo del horario; `FINALIZADA` no se guarda, se deduce (aprobada cuyo turno ya pasó). El choque de turnos lo impide también la restricción `ex_reserva_cruce` de la base. Solo roles administradora y residente (sin auxiliar). El residente se identifica por su `persona` y las unidades que tiene vinculadas hoy (`AccesoService`).
 
 ## Módulo 4: Recordatorios de pago por correo (`recordatorios`)
 

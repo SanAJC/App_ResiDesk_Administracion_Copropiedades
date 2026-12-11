@@ -293,21 +293,23 @@ model regla_recordatorio {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This table contains exclusion constraints and requires additional setup for migrations. Visit https://pris.ly/d/exclusion-constraints for more info.
 model reserva {
-  id            Int           @id @default(autoincrement())
-  zona_comun_id Int
-  unidad_id     Int
-  persona_id    Int
-  inicio        DateTime      @db.Timestamptz(6)
-  fin           DateTime      @db.Timestamptz(6)
-  observacion   String?
-  resuelto_por  Int?
-  resuelto_en   DateTime?     @db.Timestamptz(6)
-  creado_en     DateTime      @default(now()) @db.Timestamptz(6)
-  estado        EstadoReserva @default(PENDIENTE)
-  persona       persona       @relation(fields: [persona_id], references: [id], onUpdate: NoAction)
-  usuario       usuario?      @relation(fields: [resuelto_por], references: [id], onUpdate: NoAction)
-  unidad        unidad        @relation(fields: [unidad_id], references: [id], onUpdate: NoAction)
-  zona_comun    zona_comun    @relation(fields: [zona_comun_id], references: [id], onUpdate: NoAction)
+  id             Int           @id @default(autoincrement())
+  zona_comun_id  Int
+  unidad_id      Int
+  persona_id     Int
+  inicio         DateTime      @db.Timestamptz(6)
+  fin            DateTime      @db.Timestamptz(6)
+  observacion    String?
+  resuelto_por   Int?
+  resuelto_en    DateTime?     @db.Timestamptz(6)
+  creado_en      DateTime      @default(now()) @db.Timestamptz(6)
+  estado         EstadoReserva @default(PENDIENTE)
+  valor_reserva  Decimal       @default(0) @db.Decimal(12, 2)
+  valor_deposito Decimal       @default(0) @db.Decimal(12, 2)
+  persona        persona       @relation(fields: [persona_id], references: [id], onUpdate: NoAction)
+  usuario        usuario?      @relation(fields: [resuelto_por], references: [id], onUpdate: NoAction)
+  unidad         unidad        @relation(fields: [unidad_id], references: [id], onUpdate: NoAction)
+  zona_comun     zona_comun    @relation(fields: [zona_comun_id], references: [id], onUpdate: NoAction)
 
   @@index([unidad_id], map: "ix_reserva_unidad")
   @@index([zona_comun_id, inicio], map: "ix_reserva_zona_inicio")

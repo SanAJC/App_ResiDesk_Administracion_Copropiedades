@@ -24,6 +24,7 @@ export class AuthModule implements NestModule {
         { path: 'auth/refresh', method: RequestMethod.POST },
         { path: 'catalogos/tipo-documento', method: RequestMethod.GET },
         { path: 'copropiedad/logo/:file', method: RequestMethod.GET },
+        { path: 'reservas/zonas/foto/:file', method: RequestMethod.GET },
         { path: 'recordatorios/webhook/resend', method: RequestMethod.POST },
       )
       .forRoutes('{*path}');
