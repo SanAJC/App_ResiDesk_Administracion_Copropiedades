@@ -7,8 +7,8 @@ import { normalizarDocumento } from '../utils/documento.js';
 export class PersonaPipe implements PipeTransform {
   constructor(private readonly prisma: PrismaService) {}
 
-  async transform<T extends UpdatePersonaDto>(value: T): Promise<T> {
-    const data: T = {
+  async transform(value: UpdatePersonaDto) {
+    const data: UpdatePersonaDto = {
       ...value,
       numero_documento:
         value.numero_documento === undefined

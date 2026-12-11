@@ -6,7 +6,7 @@ import { PrismaService } from '../../../database/prisma.service.js';
 export class DepartamentoPipe implements PipeTransform {
   constructor(private readonly prisma: PrismaService) {}
 
-  async transform<T extends { departamento_id?: number }>(value: T): Promise<T> {
+  async transform(value: { departamento_id?: number }) {
     if (value.departamento_id !== undefined) {
       const departamento = await this.prisma.departamento.findUnique({
         where: { id: value.departamento_id },

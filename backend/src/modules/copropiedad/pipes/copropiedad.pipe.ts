@@ -10,8 +10,8 @@ const FORMATO_NIT = /^\d{5,12}-\d$/;
 export class CopropiedadPipe implements PipeTransform {
   constructor(private readonly prisma: PrismaService) {}
 
-  async transform<T extends UpdateCopropiedadDto>(value: T): Promise<T> {
-    const data: T = {
+  async transform(value: UpdateCopropiedadDto) {
+    const data: UpdateCopropiedadDto = {
       ...value,
       nit: value.nit?.replace(/[.\s]/g, ''),
       nombre: value.nombre?.trim(),

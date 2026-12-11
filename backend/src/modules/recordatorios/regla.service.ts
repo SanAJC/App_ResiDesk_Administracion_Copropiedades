@@ -11,11 +11,18 @@ export class ReglaService {
 
   async create(copropiedad_id: number, data: CreateReglaDto) {
     await this.validarCopropiedad(copropiedad_id);
-    const { hora_envio, ...resto } = this.normalizar(data);
+    this.validarHora(data.hora_envio);
+    const nombre = this.limpiarNombre(data.nombre);
+    const { hora_envio, ...resto } = data;
     this.validarMora(resto.dias_mora_desde ?? 0, resto.dias_mora_hasta);
 
     const regla = await this.prisma.regla_recordatorio.create({
-      data: { ...resto, copropiedad_id, ...(hora_envio && { hora_envio: this.aHora(hora_envio) }) },
+      data: {
+        ...resto,
+        nombre,
+        copropiedad_id,
+        ...(hora_envio && { hora_envio: this.aHora(hora_envio) }),
+      },
     });
     return this.respuesta(regla);
   }
@@ -35,7 +42,9 @@ export class ReglaService {
 
   async update(copropiedad_id: number, id: number, data: UpdateReglaDto) {
     const actual = await this.buscar(copropiedad_id, id);
-    const { hora_envio, ...resto } = this.normalizar(data);
+    this.validarHora(data.hora_envio);
+    const nombre = data.nombre === undefined ? undefined : this.limpiarNombre(data.nombre);
+    const { hora_envio, ...resto } = data;
 
     this.validarMora(
       resto.dias_mora_desde ?? actual.dias_mora_desde,
@@ -44,7 +53,7 @@ export class ReglaService {
 
     const regla = await this.prisma.regla_recordatorio.update({
       where: { id },
-      data: { ...resto, ...(hora_envio && { hora_envio: this.aHora(hora_envio) }) },
+      data: { ...resto, nombre, ...(hora_envio && { hora_envio: this.aHora(hora_envio) }) },
     });
     return this.respuesta(regla);
   }
@@ -81,18 +90,21 @@ export class ReglaService {
     }
   }
 
-  private normalizar<T extends { nombre?: string; hora_envio?: string }>(data: T): T {
-    const hora = data.hora_envio;
+  private validarHora(hora?: string) {
     if (hora) {
       const [h, m] = hora.split(':').map(Number);
       if (h * 60 + m < FRANJA_DESDE || h * 60 + m > FRANJA_HASTA) {
         throw new BadRequestException('La hora de envío debe estar entre 07:00 y 19:00');
       }
     }
-    if (data.nombre !== undefined && data.nombre.trim() === '') {
+  }
+
+  private limpiarNombre(nombre: string) {
+    const limpio = nombre.trim();
+    if (limpio === '') {
       throw new BadRequestException('El nombre no puede estar vacío');
     }
-    return { ...data, nombre: data.nombre?.trim() };
+    return limpio;
   }
 
   private aHora(hora: string) {

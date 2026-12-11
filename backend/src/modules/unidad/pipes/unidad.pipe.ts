@@ -6,8 +6,8 @@ import { UpdateUnidadDto } from '../dto/unidad.js';
 export class UnidadPipe implements PipeTransform {
   constructor(private readonly prisma: PrismaService) {}
 
-  async transform<T extends UpdateUnidadDto>(value: T): Promise<T> {
-    const data: T = { ...value, codigo: value.codigo?.trim().toUpperCase() };
+  async transform(value: UpdateUnidadDto) {
+    const data: UpdateUnidadDto = { ...value, codigo: value.codigo?.trim().toUpperCase() };
 
     if (data.codigo === '') {
       throw new BadRequestException('El código no puede estar vacío');
