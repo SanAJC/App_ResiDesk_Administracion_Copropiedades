@@ -161,6 +161,17 @@ CREATE TABLE sesion (
     creado_en    timestamptz NOT NULL DEFAULT now()
 );
 
+-- Un navegador donde el usuario activó las notificaciones (Web Push)
+CREATE TABLE suscripcion_push (
+    id          integer       GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    usuario_id  integer       NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
+    endpoint    varchar(1000) NOT NULL UNIQUE,   -- a dónde se envía
+    p256dh      varchar(200)  NOT NULL,          -- llaves del navegador para cifrar
+    auth        varchar(100)  NOT NULL,
+    creado_en   timestamptz   NOT NULL DEFAULT now()
+);
+CREATE INDEX ix_suscripcion_push_usuario ON suscripcion_push (usuario_id);
+
 -- Copropiedades a las que tiene acceso cada usuario (auxiliares, residentes)
 CREATE TABLE usuario_copropiedad (
     usuario_id      integer NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
@@ -391,6 +402,7 @@ CREATE TABLE asamblea (
     lugar                  varchar(150),
     enlace_virtual         text,
     creado_por             integer      NOT NULL REFERENCES usuario(id) ON DELETE RESTRICT,
+    recordatorio_enviado_en timestamptz,   -- aviso push de 1 día antes
     -- Presencial (1) requiere lugar; virtual (2) requiere enlace; mixta (3) requiere ambos
     CONSTRAINT ck_asamblea_modalidad CHECK (
         (modalidad_asamblea_id = 1 AND lugar IS NOT NULL) OR

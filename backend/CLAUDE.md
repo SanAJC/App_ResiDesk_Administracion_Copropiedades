@@ -164,10 +164,18 @@ Implementado con Resend (SDK `resend`, `src/mail/`). Variables de entorno, que p
 
 ## Asambleas (`asambleas`, fuera de los 5 módulos de la propuesta; el usuario pidió hacerlas)
 
-- Alcance decidido por el usuario: solo administración y vista del residente. Sin correo (no se usa `convocatoria` ni `envio_lote`). Las notificaciones push en el celular (PWA con service worker, `web-push`, llaves VAPID que pone el usuario en `.env`) se discutirán después.
+- Alcance decidido por el usuario: solo administración y vista del residente. Sin correo (no se usa `convocatoria` ni `envio_lote`).
 - Administradora (`/copropiedad/:id/asambleas`): crear, listar (`pagina`, `proximas`), ver (con orden del día, documentos y resumen de asistencia por unidad), editar, borrar; documentos (pdf, docx, xlsx, png, jpeg; 10 MB; máximo 15; disco privado `asambleas`). El orden del día se envía como lista y al editar la reemplaza completa.
 - Reglas: la fecha debe ser futura (hora de Bogotá); presencial pide lugar, virtual enlace y mixta ambos.
 - Residente (`/asambleas`): ve las de las copropiedades donde tiene unidad vinculada, con orden del día y documentos, y confirma asistencia por unidad (`PUT /asambleas/:id/asistencia`, una respuesta por unidad que puede cambiar hasta que la asamblea pase).
+
+## Notificaciones push (`notificaciones`)
+
+- Web Push con `web-push` 4 (ESM, sin exportación por defecto: usar imports con nombre). Solo asambleas, por decisión del usuario: al crear, con cualquier cambio (incluidos documentos), al borrar una futura («cancelada») y 1 día antes. De una asamblea que ya pasó no se avisa.
+- Reciben los usuarios residentes activos con unidad vinculada en la copropiedad. Se envía directo, sin la cola ni los topes de los correos.
+- Variables que pone el usuario en `.env`: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (se generan con `npx web-push generate-vapid-keys`) y `VAPID_SUBJECT` (`mailto:...`). Sin ellas la app arranca y no envía.
+- Rutas: `GET /notificaciones/llave-publica`, `POST` y `DELETE /notificaciones/suscripcion`. Solo se aceptan endpoints de Google, Mozilla, Apple y Microsoft.
+- Pendiente en el front: PWA (`vite-plugin-pwa`), service worker que muestre el aviso (`{titulo, cuerpo, url, etiqueta}`, usar `etiqueta` como `tag`), botón para activar, guía de instalación en iPhone y borrar la suscripción al cerrar sesión.
 
 ## Despliegue
 

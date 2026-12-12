@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectDisk, StorageDisk } from '@nestjs/storage';
 import { PrismaService } from '../../database/prisma.service.js';
 import { Prisma } from '../../generated/prisma/client.js';
+import { AvisoService, DATOS_AVISO, recordatorioDado } from './aviso.service.js';
 import { CreateAsambleaDto, FiltroAsambleasDto, UpdateAsambleaDto } from './dto/asamblea.js';
 import { leerFecha, limpiar, numerarPuntos, validarModalidad } from './utils/validar.js';
 
@@ -40,6 +41,7 @@ export class AsambleaService {
   constructor(
     private readonly prisma: PrismaService,
     @InjectDisk('asambleas') private readonly disco: StorageDisk,
+    private readonly aviso: AvisoService,
   ) {}
 
   async create(copropiedad_id: number, usuario_id: number, data: CreateAsambleaDto) {
@@ -50,7 +52,7 @@ export class AsambleaService {
     const puntos = numerarPuntos(data.orden_dia ?? []);
     await this.buscarCopropiedad(copropiedad_id);
 
-    const { id } = await this.prisma.asamblea.create({
+    const creada = await this.prisma.asamblea.create({
       data: {
         copropiedad_id,
         tipo_asamblea_id: data.tipo_asamblea_id,
@@ -60,10 +62,13 @@ export class AsambleaService {
         enlace_virtual,
         creado_por: usuario_id,
         punto_orden_dia: { create: puntos },
+        recordatorio_enviado_en: recordatorioDado(fecha_hora),
       },
-      select: { id: true },
+      select: DATOS_AVISO,
     });
-    return this.findOne(copropiedad_id, id);
+    // Sin await: la administradora no espera a que salgan las notificaciones
+    void this.aviso.avisar(creada, 'nueva');
+    return this.findOne(copropiedad_id, creada.id);
   }
 
   async findAll(copropiedad_id: number, filtro: FiltroAsambleasDto, proximas?: boolean) {
@@ -124,7 +129,7 @@ export class AsambleaService {
   async update(copropiedad_id: number, id: number, data: UpdateAsambleaDto) {
     const actual = await this.prisma.asamblea.findUnique({
       where: { id, copropiedad_id },
-      select: { modalidad_asamblea_id: true, lugar: true, enlace_virtual: true },
+      select: { modalidad_asamblea_id: true, lugar: true, enlace_virtual: true, fecha_hora: true },
     });
     if (!actual) {
       throw new NotFoundException('Asamblea no encontrada');
@@ -138,9 +143,12 @@ export class AsambleaService {
     const fecha_hora = data.fecha_hora === undefined ? undefined : this.fechaFutura(data.fecha_hora);
     const puntos = data.orden_dia === undefined ? undefined : numerarPuntos(data.orden_dia);
 
-    await this.prisma.asamblea.update({
+    // Con fecha nueva el recordatorio se programa de nuevo
+    const cambiaFecha = fecha_hora !== undefined && fecha_hora.getTime() !== actual.fecha_hora.getTime();
+    const editada = await this.prisma.asamblea.update({
       where: { id },
       data: {
+        ...(cambiaFecha && { recordatorio_enviado_en: recordatorioDado(fecha_hora) }),
         tipo_asamblea_id: data.tipo_asamblea_id,
         modalidad_asamblea_id: data.modalidad_asamblea_id,
         fecha_hora,
@@ -148,20 +156,25 @@ export class AsambleaService {
         enlace_virtual,
         ...(puntos && { punto_orden_dia: { deleteMany: {}, create: puntos } }),
       },
+      select: DATOS_AVISO,
     });
+    if (Object.values(data).some((valor) => valor !== undefined)) {
+      void this.aviso.avisar(editada, 'cambio');
+    }
     return this.findOne(copropiedad_id, id);
   }
 
   async remove(copropiedad_id: number, id: number) {
     const asamblea = await this.prisma.asamblea.findUnique({
       where: { id, copropiedad_id },
-      select: { documento_asamblea: { select: { url: true } } },
+      select: { ...DATOS_AVISO, documento_asamblea: { select: { url: true } } },
     });
     if (!asamblea) {
       throw new NotFoundException('Asamblea no encontrada');
     }
 
     await this.prisma.asamblea.delete({ where: { id } });
+    void this.aviso.avisar(asamblea, 'cancelada');
     await Promise.all(asamblea.documento_asamblea.map((documento) => this.disco.delete(documento.url)));
   }
 
