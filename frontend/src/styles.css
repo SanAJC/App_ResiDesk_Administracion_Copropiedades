@@ -201,14 +201,14 @@
 :root {
   --auth-stage: oklch(0.79 0.12 95);
   --auth-ink: oklch(0.19 0.012 90);
-  --auth-on-image: oklch(0.99 0 0);
-  --auth-overlay: linear-gradient(180deg, color-mix(in oklab, var(--auth-ink) 38%, transparent), transparent 28%, transparent 45%, color-mix(in oklab, var(--auth-ink) 90%, transparent));
+  --auth-on-image: var(--auth-ink);
+  --auth-overlay: linear-gradient(0deg, var(--brand) 30%, transparent 58%);
   --auth-shadow: 0 24px 80px color-mix(in oklab, var(--auth-ink) 12%, transparent);
 }
 .dark { --auth-stage: oklch(0.4 0.08 95); }
 .auth-page { min-height:100dvh; position:relative; isolation:isolate; overflow:hidden; display:grid; place-items:center; padding:64px 40px; background:var(--shell); font-family:var(--font-sans); letter-spacing:0; }
- .auth-backdrop { position:absolute; inset:0 34% 0 0; z-index:-1; overflow:hidden; background:var(--auth-stage); clip-path:polygon(0 0,100% 0,89% 100%,0 100%); }
-.auth-backdrop img { width:100%; max-width:none; height:100%; object-fit:cover; object-position:center; }
+ .auth-backdrop { position:absolute; inset:0 34% 0 0; z-index:-1; overflow:hidden; background:var(--brand); clip-path:polygon(0 0,100% 0,89% 100%,0 100%); }
+.auth-backdrop img { position:absolute; left:-12%; top:8%; width:124%; max-width:none; height:76%; object-fit:contain; object-position:center bottom; }
 .auth-backdrop::after { content:''; position:absolute; inset:0; background:var(--auth-overlay); pointer-events:none; }
 .auth-layout { width:min(1140px,100%); min-height:756px; display:grid; grid-template-columns:1fr 1fr; background:transparent; border:10px solid var(--card); border-radius:48px; overflow:hidden; box-shadow:var(--auth-shadow); }
 .auth-visual { position:relative; overflow:hidden; border-radius:38px 0 0 38px; background:transparent; color:var(--auth-on-image); min-height:736px; }
@@ -221,7 +221,7 @@
 .auth-visual-copy p { font-size:10px; margin-bottom:18px; }
 .auth-visual-copy h2 { font-size:48px; font-weight:500; line-height:1.12; }
 .auth-visual-bottom { position:absolute; z-index:1; left:34px; right:64px; bottom:35px; display:flex; gap:12px; align-items:center; }
-.auth-community-mark { width:42px; height:42px; border-radius:50%; display:grid; place-items:center; color:var(--auth-ink); background:var(--brand); flex-shrink:0; }
+.auth-community-mark { width:42px; height:42px; border-radius:50%; display:grid; place-items:center; color:var(--auth-ink); background:var(--card); flex-shrink:0; }
 .auth-community-mark svg { width:20px; height:20px; }
 .auth-visual-bottom strong { display:block; font-size:13px; font-weight:500; }
 .auth-visual-bottom div>span { display:block; font-size:11px; margin-top:3px; opacity:.8; }
@@ -279,6 +279,8 @@
 @media(max-width:700px) {
   .auth-page { padding:20px 12px; display:block; }
   .auth-backdrop { right:0; clip-path:none; }
+  .auth-backdrop img { left:32%; top:62px; width:88%; height:210px; }
+  .auth-backdrop::after { background:linear-gradient(90deg, var(--brand) 34%, transparent 66%); }
   .auth-layout { display:block; min-height:0; border-width:7px; border-radius:30px; width:100%; }
   .auth-visual { min-height:238px; height:238px; border-radius:24px; clip-path:none; }
   .auth-visual-top { top:18px; left:20px; right:20px; }

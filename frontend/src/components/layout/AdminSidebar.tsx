@@ -1,0 +1,138 @@
+import { useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { LogOut, ChevronDown, PanelLeftClose, Search } from "lucide-react";
+import { useDemo } from "@/context/DemoContext";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import buildingAsset from "@/assets/Build-Hero.webp";
+import appLogo from "@/assets/app-logo.png";
+import { nav } from "./admin-nav";
+
+export function AdminSidebar({ onCollapse }: { onCollapse: () => void }) {
+  const { property, setProperty, communities, requests } = useDemo();
+  const [search, setSearch] = useState("");
+  const pathname = useLocation().pathname;
+  return (
+    <aside className="workspace-sidebar">
+      <div className="workspace-rail">
+        <Link to="/panel" className="rail-logo" title="ResiDesk">
+          <img src={appLogo} alt="ResiDesk" />
+        </Link>
+        <nav aria-label="Accesos rápidos">
+          {nav.map(({ to, label, icon: Icon }) => (
+            <Button
+              key={to}
+              size="icon"
+              variant="ghost"
+              asChild
+              className={pathname === to ? "rail-active" : ""}
+              title={label}
+            >
+              <Link to={to} aria-label={label} aria-current={pathname === to ? "page" : undefined}>
+                <Icon />
+              </Link>
+            </Button>
+          ))}
+        </nav>
+        <div className="rail-bottom">
+          <Button variant="ghost" size="icon" title="Pantalla de acceso" asChild>
+            <Link to="/acceso" aria-label="Pantalla de acceso">
+              <LogOut />
+            </Link>
+          </Button>
+          <span className="initials bg-brand">MA</span>
+        </div>
+      </div>
+      <div className="workspace-panel">
+        <div className="workspace-heading">
+          <div className="flex justify-between items-center">
+            <Link to="/panel" className="workspace-brand">
+              ResiDesk
+            </Link>
+            <Button
+              variant="ghost"
+              size="icon"
+              title="Contraer menú"
+              aria-label="Contraer menú"
+              onClick={onCollapse}
+            >
+              <PanelLeftClose className="size-4" />
+            </Button>
+          </div>
+          <div className="workspace-search">
+            <Search className="size-3.5" />
+            <Input
+              aria-label="Buscar copropiedades en el menú"
+              placeholder="Buscar copropiedades…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+        </div>
+        <nav className="workspace-section" aria-label="Administración">
+          <div className="workspace-section-title">
+            <span>Administración</span>
+            <span>07</span>
+          </div>
+          {nav.map(({ to, label, icon: Icon }) => (
+            <Button
+              variant="ghost"
+              asChild
+              key={to}
+              className={`workspace-nav ${pathname === to ? "workspace-nav-current" : ""}`}
+            >
+              <Link to={to} aria-current={pathname === to ? "page" : undefined}>
+                <Icon />
+                {label}
+                {to === "/solicitudes" && (
+                  <span className="nav-counter">
+                    {requests.filter((r) => r.status !== "Cerrada").length}
+                  </span>
+                )}
+              </Link>
+            </Button>
+          ))}
+        </nav>
+        <section className="workspace-section property-section">
+          <div className="workspace-section-title">
+            <span>Copropiedades</span>
+            <span>{communities.length}</span>
+          </div>
+          {communities
+            .filter((p) => p.name.toLowerCase().includes(search.toLowerCase()))
+            .map((p) => (
+              <Button
+                key={p.id}
+                variant="ghost"
+                className={`property-nav ${property === p.id ? "property-nav-current" : ""}`}
+                onClick={() => setProperty(property === p.id ? "all" : p.id)}
+              >
+                <span className="property-nav-image">
+                  <img src={buildingAsset} alt="" />
+                </span>
+                <span>
+                  <strong>{p.name}</strong>
+                  <small>
+                    {p.city} · {p.units} unidades
+                  </small>
+                </span>
+                <ChevronDown className="size-3 ml-auto" />
+              </Button>
+            ))}
+        </section>
+        <div className="workspace-account">
+          <span className="initials bg-brand">MA</span>
+          <div>
+            <strong>María Alejandra</strong>
+            <small>Administradora</small>
+          </div>
+          <Button size="icon" variant="ghost" title="Pantalla de acceso" asChild>
+            <Link to="/acceso" aria-label="Abrir pantalla de acceso">
+              <LogOut className="size-4" />
+            </Link>
+          </Button>
+        </div>
+      </div>
+    </aside>
+  );
+}
