@@ -160,7 +160,7 @@ Implementado con Resend (SDK `resend`, `src/mail/`). Variables de entorno, que p
   4. **Cerrada:** desde en gestión o respondida; queda en el historial de la unidad y de la copropiedad.
 - Categorías: ya se administran en `/catalogos/categoria-solicitud`.
 - Bandeja única para todas las copropiedades, con filtros por copropiedad, estado y categoría, y conteos por estado.
-- Informe mensual por copropiedad para el consejo: el backend solo entrega los datos en JSON (sin nombres ni teléfonos de residentes); el front arma el PDF con su diseño (decisión del usuario). Pendiente (entrega 2).
+- Informe mensual por copropiedad para el consejo: el backend solo entrega los datos en JSON (sin nombres ni teléfonos de residentes); el front arma el PDF con su diseño (decisión del usuario). Ruta `GET /copropiedad/:id/solicitudes/informe?mes=AAAA-MM` (solo administradora; el mes va en hora de Bogotá; el estado es el de hoy).
 
 ## Despliegue
 

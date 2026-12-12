@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsEnum, IsInt, IsNotEmpty, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsEnum, IsInt, IsNotEmpty, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
 import { EstadoSolicitud } from '../../../generated/prisma/enums.js';
 import { MAX_INT, MAX_SMALLINT } from '../../catalogos/utils/limites.js';
 
@@ -66,4 +66,10 @@ export class FiltroBandejaDto extends FiltroSolicitudesDto {
   @Min(1)
   @Max(MAX_INT)
   copropiedadId?: number;
+}
+
+export class FiltroInformeDto {
+  // Mes del informe, ej. 2026-12
+  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/, { message: 'mes debe tener el formato AAAA-MM' })
+  mes: string;
 }
