@@ -18,6 +18,8 @@ export function storageOptions(): StorageModuleOptions {
       }),
       // Privado: las fotos de solicitudes solo las ve quien las radicó y la administradora
       solicitudes: new LocalDisk({ root: join(root, 'solicitudes') }),
+      // Privado: los documentos de asambleas solo los ven la administradora y los residentes de la copropiedad
+      asambleas: new LocalDisk({ root: join(root, 'asambleas') }),
       // Privado: sin URL pública, la cartera no se sirve a nadie
       cartera: new LocalDisk({ root: join(root, 'cartera') }),
     },

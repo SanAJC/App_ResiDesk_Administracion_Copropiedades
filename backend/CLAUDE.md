@@ -162,6 +162,13 @@ Implementado con Resend (SDK `resend`, `src/mail/`). Variables de entorno, que p
 - Bandeja única para todas las copropiedades, con filtros por copropiedad, estado y categoría, y conteos por estado.
 - Informe mensual por copropiedad para el consejo: el backend solo entrega los datos en JSON (sin nombres ni teléfonos de residentes); el front arma el PDF con su diseño (decisión del usuario). Ruta `GET /copropiedad/:id/solicitudes/informe?mes=AAAA-MM` (solo administradora; el mes va en hora de Bogotá; el estado es el de hoy).
 
+## Asambleas (`asambleas`, fuera de los 5 módulos de la propuesta; el usuario pidió hacerlas)
+
+- Alcance decidido por el usuario: solo administración y vista del residente. Sin correo (no se usa `convocatoria` ni `envio_lote`). Las notificaciones push en el celular (PWA con service worker, `web-push`, llaves VAPID que pone el usuario en `.env`) se discutirán después.
+- Administradora (`/copropiedad/:id/asambleas`): crear, listar (`pagina`, `proximas`), ver (con orden del día, documentos y resumen de asistencia por unidad), editar, borrar; documentos (pdf, docx, xlsx, png, jpeg; 10 MB; máximo 15; disco privado `asambleas`). El orden del día se envía como lista y al editar la reemplaza completa.
+- Reglas: la fecha debe ser futura (hora de Bogotá); presencial pide lugar, virtual enlace y mixta ambos.
+- Residente (`/asambleas`): ve las de las copropiedades donde tiene unidad vinculada, con orden del día y documentos, y confirma asistencia por unidad (`PUT /asambleas/:id/asistencia`, una respuesta por unidad que puede cambiar hasta que la asamblea pase).
+
 ## Despliegue
 
 Railway (plan Hobby).
@@ -170,7 +177,6 @@ Railway (plan Hobby).
 
 Diferencias entre la propuesta y el modelo de datos:
 
-- **Asambleas:** el SQL y `src/modules/asambleas` incluyen asambleas y convocatorias, pero la propuesta solo tiene 5 módulos. No implementar sin confirmar.
 - **Permisos del auxiliar:** el modelo solo limita por copropiedad (`usuario_copropiedad`), no por acción.
 - **Recordatorio antes del vencimiento:** `regla_recordatorio` trabaja con días de mora (>= 0) y día del mes; no hay fecha de vencimiento.
 - **Envío por torre:** `unidad` no tiene torre, solo `codigo` (ej. `T2-504`).
