@@ -16,6 +16,8 @@ export function storageOptions(): StorageModuleOptions {
         root: join(root, 'zonas'),
         publicUrl: `${appUrl}/reservas/zonas/foto`,
       }),
+      // Privado: las fotos de solicitudes solo las ve quien las radicó y la administradora
+      solicitudes: new LocalDisk({ root: join(root, 'solicitudes') }),
       // Privado: sin URL pública, la cartera no se sirve a nadie
       cartera: new LocalDisk({ root: join(root, 'cartera') }),
     },

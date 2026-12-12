@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from '../../database/database.module.js';
+import { PersonaModule } from '../persona/persona.module.js';
 import { RecordatoriosModule } from '../recordatorios/recordatorios.module.js';
-import { AccesoService } from './acceso.service.js';
 import { BloqueoController } from './bloqueo.controller.js';
 import { BloqueoService } from './bloqueo.service.js';
 import { DisponibilidadController } from './disponibilidad.controller.js';
@@ -15,10 +15,9 @@ import { ZonaService } from './zona.service.js';
 
 // Usa la cartera de recordatorios para saber si una unidad está en mora
 @Module({
-  imports: [DatabaseModule, RecordatoriosModule],
+  imports: [DatabaseModule, PersonaModule, RecordatoriosModule],
   controllers: [ZonaController, HorarioController, BloqueoController, DisponibilidadController, ReservaController],
   providers: [
-    AccesoService,
     ZonaService,
     HorarioService,
     BloqueoService,

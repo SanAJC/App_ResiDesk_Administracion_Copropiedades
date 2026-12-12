@@ -153,15 +153,14 @@ Implementado con Resend (SDK `resend`, `src/mail/`). Variables de entorno, que p
 ## Módulo 5: Canal de solicitudes (`solicitudes`)
 
 - El residente radica peticiones, quejas, reclamos, sugerencias o daños, con categoría, descripción y fotos.
-- Flujo de estados:
-  1. **Radicada:** se envía el número de radicado por correo.
-  2. **En gestión:** asignación (administradora o auxiliar) y notas internas.
-  3. **Respondida:** respuesta por correo y en la plataforma.
-  4. **Cerrada:** queda en el historial de la unidad y de la copropiedad.
-- Categorías configurables.
-- Bandeja única para todas las copropiedades, con filtros por copropiedad y estado.
-- Alerta de solicitudes vencidas según un plazo que define la administradora.
-- Informe mensual por copropiedad para el consejo.
+- Flujo de estados (decisiones del usuario, sin correos, sin plazos ni alertas de vencidas):
+  1. **Radicada:** el residente radica a nombre de su unidad, con hasta 5 fotos (privadas, se sirven con autenticación).
+  2. **En gestión:** la administradora la marca como vista (queda quién y cuándo); sin WhatsApp, la única vía es la respuesta; puede dejar notas internas.
+  3. **Respondida:** respuesta fija (una sola) visible en la plataforma.
+  4. **Cerrada:** desde en gestión o respondida; queda en el historial de la unidad y de la copropiedad.
+- Categorías: ya se administran en `/catalogos/categoria-solicitud`.
+- Bandeja única para todas las copropiedades, con filtros por copropiedad, estado y categoría, y conteos por estado.
+- Informe mensual por copropiedad para el consejo: el backend solo entrega los datos en JSON (sin nombres ni teléfonos de residentes); el front arma el PDF con su diseño (decisión del usuario). Pendiente (entrega 2).
 
 ## Despliegue
 
@@ -175,7 +174,6 @@ Diferencias entre la propuesta y el modelo de datos:
 - **Permisos del auxiliar:** el modelo solo limita por copropiedad (`usuario_copropiedad`), no por acción.
 - **Recordatorio antes del vencimiento:** `regla_recordatorio` trabaja con días de mora (>= 0) y día del mes; no hay fecha de vencimiento.
 - **Envío por torre:** `unidad` no tiene torre, solo `codigo` (ej. `T2-504`).
-- **Plazo de solicitudes:** existe `solicitud.fecha_limite`, pero no dónde configurar el plazo por defecto.
 - **Vistas:** `v_ultima_carga`, `v_cartera_actual` y `v_morosos` no están en Prisma. Como no se usa SQL a mano, definir antes del módulo 2 si se declaran como vistas en Prisma o se calculan con sus métodos.
 - **Propietarios precargados:** si la administradora ya los cargó, `register` responde que el documento existe. Definir cómo activan su cuenta.
 

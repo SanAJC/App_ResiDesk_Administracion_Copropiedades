@@ -1,9 +1,13 @@
 import { Module } from '@nestjs/common';
-import { SolicitudesService } from './solicitudes.service.js';
-import { SolicitudesController } from './solicitudes.controller.js';
+import { DatabaseModule } from '../../database/database.module.js';
+import { PersonaModule } from '../persona/persona.module.js';
+import { AdjuntoService } from './adjunto.service.js';
+import { SolicitudController } from './solicitud.controller.js';
+import { SolicitudService } from './solicitud.service.js';
 
 @Module({
-  controllers: [SolicitudesController],
-  providers: [SolicitudesService],
+  imports: [DatabaseModule, PersonaModule],
+  controllers: [SolicitudController],
+  providers: [SolicitudService, AdjuntoService],
 })
 export class SolicitudesModule {}

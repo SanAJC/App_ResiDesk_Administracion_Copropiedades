@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '../../database/prisma.service.js';
 import { EstadoReserva, Rol } from '../../generated/prisma/enums.js';
 import { horaATexto } from '../recordatorios/utils/tiempo.js';
-import { AccesoService } from './acceso.service.js';
+import { AccesoService } from '../persona/acceso.service.js';
 import { textoAMinutos } from './utils/horario.js';
 import { ZonaService } from './zona.service.js';
 

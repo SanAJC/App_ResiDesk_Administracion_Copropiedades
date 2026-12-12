@@ -351,8 +351,10 @@ CREATE TABLE solicitud (
     estado estado_solicitud NOT NULL DEFAULT 'RADICADA',
     asunto                  varchar(150) NOT NULL,
     descripcion             text         NOT NULL,
-    asignado_a              integer      REFERENCES usuario(id) ON DELETE SET NULL,
-    fecha_limite            date,
+    asignado_a              integer      REFERENCES usuario(id) ON DELETE SET NULL,   -- quien la vio
+    vista_en                timestamptz,
+    respuesta               text,                    -- respuesta fija, visible al residente
+    respondido_en           timestamptz,
     creado_en               timestamptz  NOT NULL DEFAULT now(),
     cerrado_en              timestamptz,
     CONSTRAINT ck_solicitud_cierre CHECK (cerrado_en IS NULL OR cerrado_en >= creado_en)
@@ -361,9 +363,9 @@ CREATE TABLE solicitud (
 CREATE TABLE seguimiento_solicitud (
     id            integer     GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     solicitud_id  integer     NOT NULL REFERENCES solicitud(id) ON DELETE CASCADE,
-    usuario_id    integer     REFERENCES usuario(id) ON DELETE SET NULL,  -- NULL = mensaje del residente
+    usuario_id    integer     REFERENCES usuario(id) ON DELETE SET NULL,  -- quien escribió la nota
     mensaje       text        NOT NULL,
-    es_interno    boolean     NOT NULL DEFAULT false,                     -- nota interna, no visible al residente
+    es_interno    boolean     NOT NULL DEFAULT true,                      -- hoy solo hay notas internas; la respuesta va en solicitud
     creado_en     timestamptz NOT NULL DEFAULT now()
 );
 

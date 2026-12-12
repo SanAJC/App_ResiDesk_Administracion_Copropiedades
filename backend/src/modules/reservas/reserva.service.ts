@@ -10,7 +10,7 @@ import { Prisma } from '../../generated/prisma/client.js';
 import { EstadoReserva, Rol } from '../../generated/prisma/enums.js';
 import { MorososService } from '../recordatorios/morosos.service.js';
 import { enBogota, horaATexto } from '../recordatorios/utils/tiempo.js';
-import { AccesoService } from './acceso.service.js';
+import { AccesoService } from '../persona/acceso.service.js';
 import { CreateReservaDto, FiltroReservasDto } from './dto/reserva.js';
 import { estadoVisible, filtroEstado } from './utils/estado.js';
 import { aFechaBogota } from './utils/fecha.js';

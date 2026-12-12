@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service.js';
-import { hoy } from '../persona/utils/fecha.js';
+import { hoy } from './utils/fecha.js';
 
 /** Qué unidades puede usar un residente: las que tiene vinculadas hoy. */
 @Injectable()
