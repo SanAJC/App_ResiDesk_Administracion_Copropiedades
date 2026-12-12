@@ -30,6 +30,7 @@ import {
 } from './dto/asamblea.js';
 import { DocumentoService } from './documento.service.js';
 import { OPCIONES_DOCUMENTO } from './utils/documento.js';
+import { Accion } from '../../common/logs/accion.decorator.js';
 
 const idPipe = new IdPipe(MAX_INT);
 
@@ -41,6 +42,7 @@ export class AsambleaController {
     private readonly documentoService: DocumentoService,
   ) {}
 
+  @Accion('Asamblea creada')
   @Post()
   create(
     @Param('copropiedadId', idPipe) copropiedadId: number,
@@ -64,6 +66,7 @@ export class AsambleaController {
     return this.asambleaService.findOne(copropiedadId, id);
   }
 
+  @Accion('Asamblea actualizada')
   @Patch(':id')
   update(
     @Param('copropiedadId', idPipe) copropiedadId: number,
@@ -73,12 +76,14 @@ export class AsambleaController {
     return this.asambleaService.update(copropiedadId, id, data);
   }
 
+  @Accion('Asamblea borrada')
   @Delete(':id')
   @HttpCode(204)
   remove(@Param('copropiedadId', idPipe) copropiedadId: number, @Param('id', idPipe) id: number) {
     return this.asambleaService.remove(copropiedadId, id);
   }
 
+  @Accion('Documento de asamblea subido')
   @Post(':id/documentos')
   @UseInterceptors(FileInterceptor('archivo', OPCIONES_DOCUMENTO))
   subirDocumento(
@@ -93,6 +98,7 @@ export class AsambleaController {
     return this.documentoService.subir(copropiedadId, id, file, data.nombre);
   }
 
+  @Accion('Documento de asamblea borrado')
   @Delete(':id/documentos/:documentoId')
   @HttpCode(204)
   quitarDocumento(

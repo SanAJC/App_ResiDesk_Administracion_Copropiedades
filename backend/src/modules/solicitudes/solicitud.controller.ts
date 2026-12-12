@@ -30,6 +30,7 @@ import {
 } from './dto/solicitud.js';
 import { SolicitudService } from './solicitud.service.js';
 import { OPCIONES_FOTO } from './utils/foto.js';
+import { Accion } from '../../common/logs/accion.decorator.js';
 
 const idPipe = new IdPipe(MAX_INT);
 
@@ -42,6 +43,7 @@ export class SolicitudController {
 
   // Residente
 
+  @Accion('Solicitud radicada')
   @Roles([Rol.RESIDENTE])
   @Post()
   crear(@Body() data: CreateSolicitudDto, @Req() req: Request) {
@@ -76,6 +78,7 @@ export class SolicitudController {
     return this.solicitudService.bandeja(filtro);
   }
 
+  @Accion('Solicitud marcada como vista')
   @Roles([Rol.ADMINISTRADOR])
   @Post(':id/vista')
   @HttpCode(200)
@@ -83,6 +86,7 @@ export class SolicitudController {
     return this.solicitudService.marcarVista(id, req.user!.userId);
   }
 
+  @Accion('Solicitud respondida')
   @Roles([Rol.ADMINISTRADOR])
   @Post(':id/responder')
   @HttpCode(200)
@@ -90,6 +94,7 @@ export class SolicitudController {
     return this.solicitudService.responder(id, data);
   }
 
+  @Accion('Solicitud cerrada')
   @Roles([Rol.ADMINISTRADOR])
   @Post(':id/cerrar')
   @HttpCode(200)
@@ -97,6 +102,7 @@ export class SolicitudController {
     return this.solicitudService.cerrar(id);
   }
 
+  @Accion('Nota interna agregada')
   @Roles([Rol.ADMINISTRADOR])
   @Post(':id/notas')
   agregarNota(@Param('id', idPipe) id: number, @Body() data: NotaDto, @Req() req: Request) {

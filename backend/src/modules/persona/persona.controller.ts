@@ -6,6 +6,7 @@ import { MAX_INT } from '../catalogos/utils/limites.js';
 import { CreatePersonaDto, FiltroPersonaDto, UpdatePersonaDto } from './dto/persona.js';
 import { PersonaService } from './persona.service.js';
 import { PersonaPipe } from './pipes/persona.pipe.js';
+import { Accion } from '../../common/logs/accion.decorator.js';
 
 const idPipe = new IdPipe(MAX_INT);
 
@@ -14,6 +15,7 @@ const idPipe = new IdPipe(MAX_INT);
 export class PersonaController {
   constructor(private readonly personaService: PersonaService) {}
 
+  @Accion('Persona creada')
   @Post()
   create(@Body(PersonaPipe) data: CreatePersonaDto) {
     return this.personaService.create(data);
@@ -29,11 +31,13 @@ export class PersonaController {
     return this.personaService.findOne(id);
   }
 
+  @Accion('Persona actualizada')
   @Patch(':id')
   update(@Param('id', idPipe) id: number, @Body(PersonaPipe) data: UpdatePersonaDto) {
     return this.personaService.update(id, data);
   }
 
+  @Accion('Persona borrada')
   @Delete(':id')
   @HttpCode(204)
   remove(@Param('id', idPipe) id: number) {

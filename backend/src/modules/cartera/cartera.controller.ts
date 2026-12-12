@@ -21,6 +21,7 @@ import { IdPipe } from '../catalogos/pipes/id.pipe.js';
 import { MAX_INT } from '../catalogos/utils/limites.js';
 import { CarteraService } from './cartera.service.js';
 import { OPCIONES_CARGA } from './utils/subida.js';
+import { Accion } from '../../common/logs/accion.decorator.js';
 
 const idPipe = new IdPipe(MAX_INT);
 
@@ -39,6 +40,7 @@ export class CarteraController {
     return new StreamableFile(libro);
   }
 
+  @Accion('Cartera cargada para revisión')
   @Post('copropiedad/:copropiedadId/cartera/cargas')
   @UseInterceptors(FileInterceptor('archivo', OPCIONES_CARGA))
   subir(
@@ -66,6 +68,7 @@ export class CarteraController {
     return this.carteraService.findOne(copropiedadId, id);
   }
 
+  @Accion('Carga de cartera confirmada')
   @Post('copropiedad/:copropiedadId/cartera/cargas/:id/confirmar')
   @HttpCode(200)
   confirmar(

@@ -5,6 +5,7 @@ import { IdPipe } from '../catalogos/pipes/id.pipe.js';
 import { MAX_INT } from '../catalogos/utils/limites.js';
 import { BloqueoService } from './bloqueo.service.js';
 import { CreateBloqueoDto } from './dto/bloqueo.js';
+import { Accion } from '../../common/logs/accion.decorator.js';
 
 const idPipe = new IdPipe(MAX_INT);
 
@@ -13,6 +14,7 @@ const idPipe = new IdPipe(MAX_INT);
 export class BloqueoController {
   constructor(private readonly bloqueoService: BloqueoService) {}
 
+  @Accion('Bloqueo de fechas creado')
   @Post()
   create(
     @Param('copropiedadId', idPipe) copropiedadId: number,
@@ -30,6 +32,7 @@ export class BloqueoController {
     return this.bloqueoService.findAll(copropiedadId, zonaId);
   }
 
+  @Accion('Bloqueo de fechas borrado')
   @Delete(':id')
   @HttpCode(204)
   remove(

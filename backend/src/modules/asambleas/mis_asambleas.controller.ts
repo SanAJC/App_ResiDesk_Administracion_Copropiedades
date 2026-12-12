@@ -8,6 +8,7 @@ import { MAX_INT } from '../catalogos/utils/limites.js';
 import { AsistenciaDto, FiltroAsambleasDto } from './dto/asamblea.js';
 import { DocumentoService } from './documento.service.js';
 import { MisAsambleasService } from './mis_asambleas.service.js';
+import { Accion } from '../../common/logs/accion.decorator.js';
 
 const idPipe = new IdPipe(MAX_INT);
 
@@ -34,6 +35,7 @@ export class MisAsambleasController {
     return this.misAsambleas.detalle(req.user!.userId, id);
   }
 
+  @Accion('Asistencia confirmada')
   @Roles([Rol.RESIDENTE])
   @Put(':id/asistencia')
   confirmar(@Param('id', idPipe) id: number, @Body() data: AsistenciaDto, @Req() req: Request) {

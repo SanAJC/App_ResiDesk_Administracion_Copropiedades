@@ -5,6 +5,7 @@ import { IdPipe } from '../catalogos/pipes/id.pipe.js';
 import { MAX_INT } from '../catalogos/utils/limites.js';
 import { CreateHorarioDto, UpdateHorarioDto } from './dto/horario.js';
 import { HorarioService } from './horario.service.js';
+import { Accion } from '../../common/logs/accion.decorator.js';
 
 const idPipe = new IdPipe(MAX_INT);
 
@@ -13,6 +14,7 @@ const idPipe = new IdPipe(MAX_INT);
 export class HorarioController {
   constructor(private readonly horarioService: HorarioService) {}
 
+  @Accion('Horario creado')
   @Post()
   create(
     @Param('copropiedadId', idPipe) copropiedadId: number,
@@ -30,6 +32,7 @@ export class HorarioController {
     return this.horarioService.findAll(copropiedadId, zonaId);
   }
 
+  @Accion('Horario actualizado')
   @Patch(':id')
   update(
     @Param('copropiedadId', idPipe) copropiedadId: number,
@@ -40,6 +43,7 @@ export class HorarioController {
     return this.horarioService.update(copropiedadId, zonaId, id, data);
   }
 
+  @Accion('Horario borrado')
   @Delete(':id')
   @HttpCode(204)
   remove(

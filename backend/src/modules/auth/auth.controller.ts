@@ -5,16 +5,19 @@ import { LoginDto } from './dto/login.js';
 import { RegisterDto } from './dto/register.js';
 import { RegisterPipe } from './pipes/register.pipe.js';
 import { clearAuthCookies, REFRESH_COOKIE, setAuthCookies } from './utils/cookies.js';
+import { Accion } from '../../common/logs/accion.decorator.js';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @Accion('Cuenta registrada')
   @Post('register')
   register(@Body(RegisterPipe) data: RegisterDto) {
     return this.authService.register(data);
   }
 
+  @Accion('Inicio de sesión')
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(@Body() data: LoginDto, @Res({ passthrough: true }) res: Response) {
@@ -33,6 +36,7 @@ export class AuthController {
     setAuthCookies(res, await this.authService.refresh(refreshToken));
   }
 
+  @Accion('Cierre de sesión')
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {

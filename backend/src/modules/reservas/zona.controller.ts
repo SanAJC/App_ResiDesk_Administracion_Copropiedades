@@ -26,6 +26,7 @@ import { MAX_INT } from '../catalogos/utils/limites.js';
 import { CreateZonaDto, UpdateZonaDto } from './dto/zona.js';
 import { OPCIONES_FOTO } from './utils/foto.js';
 import { ZonaService } from './zona.service.js';
+import { Accion } from '../../common/logs/accion.decorator.js';
 
 const idPipe = new IdPipe(MAX_INT);
 const RUTA = 'copropiedad/:copropiedadId/reservas/zonas';
@@ -38,6 +39,7 @@ export class ZonaController {
     @InjectDisk('zonas') private readonly fotos: StorageDisk,
   ) {}
 
+  @Accion('Zona común creada')
   @Roles([Rol.ADMINISTRADOR])
   @Post(RUTA)
   create(@Param('copropiedadId', idPipe) copropiedadId: number, @Body() data: CreateZonaDto) {
@@ -71,6 +73,7 @@ export class ZonaController {
     return this.zonaService.findOne(copropiedadId, id);
   }
 
+  @Accion('Zona común actualizada')
   @Roles([Rol.ADMINISTRADOR])
   @Patch(`${RUTA}/:id`)
   update(
@@ -81,6 +84,7 @@ export class ZonaController {
     return this.zonaService.update(copropiedadId, id, data);
   }
 
+  @Accion('Zona común borrada')
   @Roles([Rol.ADMINISTRADOR])
   @Delete(`${RUTA}/:id`)
   @HttpCode(204)
@@ -91,6 +95,7 @@ export class ZonaController {
     return this.zonaService.remove(copropiedadId, id);
   }
 
+  @Accion('Foto de zona cambiada')
   @Roles([Rol.ADMINISTRADOR])
   @Post(`${RUTA}/:id/foto`)
   @UseInterceptors(FileInterceptor('foto', OPCIONES_FOTO))

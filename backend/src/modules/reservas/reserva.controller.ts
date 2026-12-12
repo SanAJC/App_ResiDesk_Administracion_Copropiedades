@@ -6,6 +6,7 @@ import { IdPipe } from '../catalogos/pipes/id.pipe.js';
 import { MAX_INT } from '../catalogos/utils/limites.js';
 import { CreateReservaDto, FiltroReservasDto } from './dto/reserva.js';
 import { ReservaService } from './reserva.service.js';
+import { Accion } from '../../common/logs/accion.decorator.js';
 
 const idPipe = new IdPipe(MAX_INT);
 const ADMIN = 'copropiedad/:copropiedadId/reservas';
@@ -16,6 +17,7 @@ export class ReservaController {
 
   // Residente
 
+  @Accion('Reserva solicitada')
   @Roles([Rol.RESIDENTE])
   @Post('reservas')
   crear(@Body() data: CreateReservaDto, @Req() req: Request) {
@@ -28,6 +30,7 @@ export class ReservaController {
     return this.reservaService.delResidente(req.user!.userId, filtro);
   }
 
+  @Accion('Reserva cancelada')
   @Roles([Rol.ADMINISTRADOR, Rol.RESIDENTE])
   @Post('reservas/:id/cancelar')
   @HttpCode(200)
@@ -56,6 +59,7 @@ export class ReservaController {
     return this.reservaService.findOne(copropiedadId, id);
   }
 
+  @Accion('Reserva aprobada')
   @Roles([Rol.ADMINISTRADOR])
   @Post(`${ADMIN}/:id/aprobar`)
   @HttpCode(200)
@@ -67,6 +71,7 @@ export class ReservaController {
     return this.reservaService.aprobar(copropiedadId, id, req.user!.userId);
   }
 
+  @Accion('Reserva rechazada')
   @Roles([Rol.ADMINISTRADOR])
   @Post(`${ADMIN}/:id/rechazar`)
   @HttpCode(200)

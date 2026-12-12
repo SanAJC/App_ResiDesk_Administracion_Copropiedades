@@ -75,6 +75,11 @@ Los valores fijos que usa la lógica van como enum (ej. `Rol`).
 - Permisos: `@Roles([Rol.ADMINISTRADOR])` en controlador o ruta; el guard es global. Sin decorador basta con estar autenticado.
 - El rol no limita los datos: cada servicio filtra por copropiedad (auxiliar) o por unidad (residente).
 
+## Logs (`src/common/logs/`)
+
+- Cada petición deja una línea (`HTTP`) con estado, duración, usuario y el mensaje de error. Nunca se registran cuerpos, contraseñas ni cookies.
+- Una ruta nueva que cambie datos importantes lleva `@Accion('Texto en pasado')`: deja una línea (`Acción`) solo si terminó bien.
+
 # ResiDesk: alcance del backend
 
 Plataforma web para administrar varias copropiedades (Colombia) desde un solo lugar.

@@ -25,6 +25,7 @@ import { CopropiedadService } from './copropiedad.service.js';
 import { CreateCopropiedadDto, UpdateCopropiedadDto } from './dto/copropiedad.js';
 import { CopropiedadPipe } from './pipes/copropiedad.pipe.js';
 import { OPCIONES_LOGO } from './utils/logo.js';
+import { Accion } from '../../common/logs/accion.decorator.js';
 
 // @Roles va en cada ruta porque la del logo es pública
 @Controller('copropiedad')
@@ -34,6 +35,7 @@ export class CopropiedadController {
     @InjectDisk('logos') private readonly logos: StorageDisk,
   ) {}
 
+  @Accion('Copropiedad creada')
   @Roles([Rol.ADMINISTRADOR])
   @Post()
   create(@Body(CopropiedadPipe) data: CreateCopropiedadDto) {
@@ -61,6 +63,7 @@ export class CopropiedadController {
     return this.copropiedadService.findOne(id);
   }
 
+  @Accion('Copropiedad actualizada')
   @Roles([Rol.ADMINISTRADOR])
   @Patch(':id')
   update(
@@ -70,6 +73,7 @@ export class CopropiedadController {
     return this.copropiedadService.update(id, data);
   }
 
+  @Accion('Logo de copropiedad cambiado')
   @Roles([Rol.ADMINISTRADOR])
   @Post(':id/logo')
   @UseInterceptors(FileInterceptor('logo', OPCIONES_LOGO))

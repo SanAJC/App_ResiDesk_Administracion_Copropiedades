@@ -6,6 +6,7 @@ import { MAX_INT } from '../catalogos/utils/limites.js';
 import { CreateUnidadDto, UpdateUnidadDto } from './dto/unidad.js';
 import { UnidadPipe } from './pipes/unidad.pipe.js';
 import { UnidadService } from './unidad.service.js';
+import { Accion } from '../../common/logs/accion.decorator.js';
 
 const idPipe = new IdPipe(MAX_INT);
 
@@ -14,6 +15,7 @@ const idPipe = new IdPipe(MAX_INT);
 export class UnidadController {
   constructor(private readonly unidadService: UnidadService) {}
 
+  @Accion('Unidad creada')
   @Post()
   create(
     @Param('copropiedadId', idPipe) copropiedadId: number,
@@ -35,6 +37,7 @@ export class UnidadController {
     return this.unidadService.findOne(copropiedadId, id);
   }
 
+  @Accion('Unidad actualizada')
   @Patch(':id')
   update(
     @Param('copropiedadId', idPipe) copropiedadId: number,
@@ -44,6 +47,7 @@ export class UnidadController {
     return this.unidadService.update(copropiedadId, id, data);
   }
 
+  @Accion('Unidad borrada')
   @Delete(':id')
   @HttpCode(204)
   remove(

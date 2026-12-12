@@ -17,6 +17,7 @@ import { MAX_INT } from '../catalogos/utils/limites.js';
 import { CreateUnidadPersonaDto, UpdateUnidadPersonaDto } from './dto/unidad_persona.js';
 import { UnidadPersonaPipe } from './pipes/unidad_persona.pipe.js';
 import { UnidadPersonaService } from './unidad_persona.service.js';
+import { Accion } from '../../common/logs/accion.decorator.js';
 
 const idPipe = new IdPipe(MAX_INT);
 
@@ -25,6 +26,7 @@ const idPipe = new IdPipe(MAX_INT);
 export class UnidadPersonaController {
   constructor(private readonly unidadPersonaService: UnidadPersonaService) {}
 
+  @Accion('Persona vinculada a unidad')
   @Post()
   create(
     @Param('copropiedadId', idPipe) copropiedadId: number,
@@ -43,6 +45,7 @@ export class UnidadPersonaController {
     return this.unidadPersonaService.findAll(copropiedadId, unidadId, todos ?? false);
   }
 
+  @Accion('Vínculo de unidad actualizado')
   @Patch(':id')
   update(
     @Param('copropiedadId', idPipe) copropiedadId: number,
@@ -53,6 +56,7 @@ export class UnidadPersonaController {
     return this.unidadPersonaService.update(copropiedadId, unidadId, id, data);
   }
 
+  @Accion('Vínculo de unidad borrado')
   @Delete(':id')
   @HttpCode(204)
   remove(

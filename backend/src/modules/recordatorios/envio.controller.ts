@@ -6,6 +6,7 @@ import { IdPipe } from '../catalogos/pipes/id.pipe.js';
 import { MAX_INT } from '../catalogos/utils/limites.js';
 import { CreateEnvioDto, FiltroResumenDto, PaginaDto } from './dto/envio.js';
 import { EnvioService } from './envio.service.js';
+import { Accion } from '../../common/logs/accion.decorator.js';
 
 const idPipe = new IdPipe(MAX_INT);
 
@@ -14,6 +15,7 @@ const idPipe = new IdPipe(MAX_INT);
 export class EnvioController {
   constructor(private readonly envioService: EnvioService) {}
 
+  @Accion('Envío manual de recordatorios')
   @Post('copropiedad/:copropiedadId/recordatorios/envios')
   create(
     @Param('copropiedadId', idPipe) copropiedadId: number,

@@ -5,6 +5,7 @@ import { IdPipe } from '../catalogos/pipes/id.pipe.js';
 import { MAX_INT } from '../catalogos/utils/limites.js';
 import { CreateReglaDto, UpdateReglaDto } from './dto/regla.js';
 import { ReglaService } from './regla.service.js';
+import { Accion } from '../../common/logs/accion.decorator.js';
 
 const idPipe = new IdPipe(MAX_INT);
 
@@ -13,6 +14,7 @@ const idPipe = new IdPipe(MAX_INT);
 export class ReglaController {
   constructor(private readonly reglaService: ReglaService) {}
 
+  @Accion('Regla de recordatorio creada')
   @Post()
   create(
     @Param('copropiedadId', idPipe) copropiedadId: number,
@@ -34,6 +36,7 @@ export class ReglaController {
     return this.reglaService.findOne(copropiedadId, id);
   }
 
+  @Accion('Regla de recordatorio actualizada')
   @Patch(':id')
   update(
     @Param('copropiedadId', idPipe) copropiedadId: number,
@@ -43,6 +46,7 @@ export class ReglaController {
     return this.reglaService.update(copropiedadId, id, data);
   }
 
+  @Accion('Regla de recordatorio borrada')
   @Delete(':id')
   @HttpCode(204)
   remove(
