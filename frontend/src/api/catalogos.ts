@@ -1,4 +1,5 @@
 import type { TipoDocumento } from "@/types/auth";
+import type { Opcion } from "@/types/catalogo";
 import type { Ciudad } from "@/types/copropiedad";
 import { api } from "./cliente";
 
@@ -7,3 +8,9 @@ export const listarTiposDocumento = (signal?: AbortSignal) =>
 
 export const listarCiudades = (signal?: AbortSignal) =>
   api<Ciudad[]>("/catalogos/ciudad", { signal });
+
+export const listarTiposUnidad = (signal?: AbortSignal) =>
+  api<Opcion[]>("/catalogos/tipo-unidad", { signal });
+
+export const listarTiposVinculo = (signal?: AbortSignal) =>
+  api<Opcion[]>("/catalogos/tipo-vinculo", { signal });

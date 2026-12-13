@@ -12,6 +12,7 @@ export function Modal({
   open,
   onClose,
   children,
+  className = "",
   description = "ResiDesk · Datos de demostración",
 }: {
   title: string;
@@ -19,10 +20,11 @@ export function Modal({
   onClose: () => void;
   children: ReactNode;
   description?: string;
+  className?: string;
 }) {
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent className={`max-h-[90vh] overflow-y-auto ${className}`}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>

@@ -1,27 +1,17 @@
 import { useState } from "react";
-import { ArrowDownToLine } from "lucide-react";
 import { toast } from "sonner";
 import { actualizarCopropiedad, subirLogo } from "@/api/copropiedades";
 import { Modal } from "@/components/common/Modal";
 import { Button } from "@/components/ui/button";
 import { useCopropiedades } from "@/context/CopropiedadesContext";
-import { exportCSV } from "@/lib/export-csv";
 import type { Copropiedad, CopropiedadDatos } from "@/types/copropiedad";
 import { CampoLogo } from "./CampoLogo";
 import { CodigoRegistro } from "./CodigoRegistro";
 import { CopropiedadFormulario } from "./CopropiedadFormulario";
+import { PersonasTab } from "./personas/PersonasTab";
+import { UnidadesTab } from "./unidades/UnidadesTab";
 
 const PESTANAS = ["Información", "Unidades", "Personas", "Accesos"];
-
-const COLUMNAS = [
-  "Código de unidad",
-  "Tipo",
-  "Coeficiente",
-  "Nombre",
-  "Documento",
-  "Correo",
-  "Teléfono",
-];
 
 export function DetalleCopropiedadModal({
   copropiedad,
@@ -49,6 +39,7 @@ export function DetalleCopropiedadModal({
       description={`${copropiedad.numero_unidades} unidades · ${copropiedad.ciudad.nombre}`}
       open
       onClose={onClose}
+      className="sm:max-w-2xl"
     >
       <div className="tabs-row">
         {PESTANAS.map((t) => (
@@ -73,15 +64,10 @@ export function DetalleCopropiedadModal({
             <CampoLogo onElegir={setLogo} />
           </CopropiedadFormulario>
         </div>
-      ) : (
-        <p className="empty-state">{pestana}: todavía sin conectar.</p>
-      )}
-      {pestana === "Unidades" && (
-        <Button variant="outline" onClick={() => exportCSV("plantilla-unidades.csv", [COLUMNAS])}>
-          <ArrowDownToLine />
-          Plantilla de carga
-        </Button>
-      )}
+      ) : null}
+      {pestana === "Unidades" && <UnidadesTab copropiedad={copropiedad} />}
+      {pestana === "Personas" && <PersonasTab />}
+      {pestana === "Accesos" && <p className="empty-state">Accesos: todavía sin conectar.</p>}
     </Modal>
   );
 }
