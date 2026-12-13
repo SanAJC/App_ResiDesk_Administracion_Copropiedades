@@ -3,10 +3,13 @@ import { Bell, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useDemo } from "@/context/DemoContext";
 import { Button } from "@/components/ui/button";
 import { nav } from "./admin-nav";
+import { useSesion } from "@/context/SesionContext";
+import { iniciales, nombreDe } from "@/lib/sesion";
 
 export function AdminTopbar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const { property, setProperty, communities } = useDemo();
   const pathname = useLocation().pathname;
+  const { usuario } = useSesion();
   return (
     <header className="app-topbar">
       <div className="topbar-title">
@@ -45,7 +48,7 @@ export function AdminTopbar({ collapsed, onToggle }: { collapsed: boolean; onTog
             <Bell />
           </Link>
         </Button>
-        <span className="initials bg-panel hidden sm:grid">MA</span>
+        <span className="initials bg-panel hidden sm:grid">{iniciales(nombreDe(usuario))}</span>
       </div>
     </header>
   );

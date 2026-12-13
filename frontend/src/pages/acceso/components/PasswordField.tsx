@@ -1,47 +1,33 @@
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Campo } from "./Campo";
 
-export function PasswordField({
-  confirm = false,
-  registration = false,
-}: {
-  confirm?: boolean;
-  registration?: boolean;
-}) {
+type Props = ComponentProps<"input"> & {
+  label: string;
+  error?: string | undefined;
+};
+
+export function PasswordField({ label, error, ...input }: Props) {
   const [visible, setVisible] = useState(false);
-  const label = confirm ? "Confirmar contraseña" : "Contraseña";
+  const accion = `${visible ? "Ocultar" : "Mostrar"} ${label.toLowerCase()}`;
+
   return (
-    <label className="auth-field">
-      <span>{label}</span>
+    <Campo label={label} error={error}>
       <div className="auth-password">
-        <Input
-          name={confirm ? "confirmPassword" : "password"}
-          type={visible ? "text" : "password"}
-          required
-          maxLength={128}
-          minLength={registration ? 8 : 1}
-          autoComplete={registration ? "new-password" : "current-password"}
-          placeholder={
-            confirm
-              ? "Repite tu contraseña"
-              : registration
-                ? "Mínimo 8 caracteres"
-                : "Tu contraseña"
-          }
-        />
+        <Input {...input} type={visible ? "text" : "password"} maxLength={72} />
         <Button
           variant="ghost"
           size="icon"
           type="button"
-          aria-label={`${visible ? "Ocultar" : "Mostrar"} ${label.toLowerCase()}`}
-          title={`${visible ? "Ocultar" : "Mostrar"} ${label.toLowerCase()}`}
+          aria-label={accion}
+          title={accion}
           onClick={() => setVisible(!visible)}
         >
           {visible ? <EyeOff /> : <Eye />}
         </Button>
       </div>
-    </label>
+    </Campo>
   );
 }

@@ -151,6 +151,7 @@ model copropiedad {
   logo_url            String?
   activa              Boolean               @default(true)
   creado_en           DateTime              @default(now()) @db.Timestamptz(6)
+  codigo_registro     String                @unique @db.VarChar(8)
   asamblea            asamblea[]
   carga_cartera       carga_cartera[]
   ciudad              ciudad                @relation(fields: [ciudad_id], references: [id], onUpdate: NoAction)

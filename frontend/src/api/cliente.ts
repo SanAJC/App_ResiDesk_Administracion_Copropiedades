@@ -1,0 +1,71 @@
+import type { RespuestaError } from "@/types/api";
+
+const BASE = import.meta.env["VITE_API_URL"] ?? "http://localhost:3000";
+
+// Aquí un 401 significa "datos incorrectos" o "ya no hay sesión": no se renueva
+const SIN_RENOVAR = ["/auth/login", "/auth/register", "/auth/refresh"];
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+type Opciones = {
+  metodo?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  cuerpo?: unknown;
+  signal?: AbortSignal | undefined;
+};
+
+let alPerderSesion = () => {};
+export function avisarSesionPerdida(oyente: () => void) {
+  alPerderSesion = oyente;
+}
+
+// Una sola renovación aunque fallen varias peticiones a la vez
+let renovando: Promise<boolean> | null = null;
+function renovar() {
+  renovando ??= fetch(`${BASE}/auth/refresh`, { method: "POST", credentials: "include" })
+    .then((respuesta) => respuesta.ok)
+    .catch(() => false)
+    .finally(() => {
+      renovando = null;
+    });
+  return renovando;
+}
+
+async function pedir(ruta: string, { metodo = "GET", cuerpo, signal }: Opciones) {
+  try {
+    return await fetch(`${BASE}${ruta}`, {
+      method: metodo,
+      credentials: "include",
+      headers: cuerpo ? { "Content-Type": "application/json" } : {},
+      body: cuerpo ? JSON.stringify(cuerpo) : null,
+      signal: signal ?? null,
+    });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new ApiError("No se pudo conectar con el servidor.", 0);
+  }
+}
+
+export async function api<T = void>(ruta: string, opciones: Opciones = {}): Promise<T> {
+  let respuesta = await pedir(ruta, opciones);
+
+  if (respuesta.status === 401 && !SIN_RENOVAR.includes(ruta)) {
+    if (await renovar()) respuesta = await pedir(ruta, opciones);
+    if (respuesta.status === 401) alPerderSesion();
+  }
+
+  if (!respuesta.ok) {
+    const error = (await respuesta.json().catch(() => null)) as RespuestaError | null;
+    const mensaje = [error?.message].flat()[0] ?? "Ocurrió un error. Intenta de nuevo.";
+    throw new ApiError(mensaje, respuesta.status);
+  }
+
+  if (respuesta.status === 204) return undefined as T;
+  return (await respuesta.json()) as T;
+}

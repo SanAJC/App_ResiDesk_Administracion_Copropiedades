@@ -3,6 +3,9 @@ import { Link, useLocation } from "react-router-dom";
 import { Wallet, CalendarDays, MessageSquare, LogOut, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import logo from "@/assets/app-logo.png";
+import { useSesion } from "@/context/SesionContext";
+import { useCerrarSesion } from "@/hooks/use-cerrar-sesion";
+import { iniciales, nombreDe } from "@/lib/sesion";
 
 const navigation = [
   { to: "/residente", label: "Inicio", icon: Home },
@@ -13,6 +16,9 @@ const navigation = [
 
 export function ResidentShell({ children }: { children: ReactNode }) {
   const pathname = useLocation().pathname;
+  const { usuario } = useSesion();
+  const cerrarSesion = useCerrarSesion();
+  const nombre = nombreDe(usuario);
   return (
     <div className="resident-app">
       <header className="resident-topbar">
@@ -21,14 +27,19 @@ export function ResidentShell({ children }: { children: ReactNode }) {
           ResiDesk<span className="resident-label">Residentes</span>
         </Link>
         <div className="resident-identity">
-          <span className="initials bg-brand">LM</span>
+          <span className="initials bg-brand">{iniciales(nombre)}</span>
           <span>
-            Laura Martínez<small>Alameda del Parque · T2-504</small>
+            {nombre}
+            <small>Residente</small>
           </span>
-          <Button variant="ghost" size="icon" asChild title="Volver al acceso">
-            <Link to="/acceso" aria-label="Volver al acceso">
-              <LogOut />
-            </Link>
+          <Button
+            variant="ghost"
+            size="icon"
+            title="Cerrar sesión"
+            aria-label="Cerrar sesión"
+            onClick={cerrarSesion}
+          >
+            <LogOut />
           </Button>
         </div>
       </header>

@@ -71,6 +71,8 @@ Los valores fijos que usa la lógica van como enum (ej. `Rol`).
 - Tokens en cookies `httpOnly`: `access_token` (15 min) y `refresh_token` (7 días, ruta `/auth`).
 - Una fila en `sesion` por dispositivo; el refresh rota y el logout corta al instante. Sin blacklist.
 - El frontend llama a `/auth/refresh` cuando recibe 401.
+- El registro exige `codigo_copropiedad` (`copropiedad.codigo_registro`, 8 caracteres; la administradora lo cambia con `POST /copropiedad/:id/codigo`). Deja la cuenta ligada a la copropiedad en `usuario_copropiedad`; la unidad la vincula la administradora. El código nunca se devuelve a un residente.
+- `GET /auth/me` devuelve `{ user: { id, email, nombre, rol } }`, igual que el login.
 - `AuthMiddleware` protege toda la API y deja `req.user` (`userId`, `role`, `sessionId`). Una ruta pública se añade a `exclude` en `auth.module.ts`.
 - Permisos: `@Roles([Rol.ADMINISTRADOR])` en controlador o ruta; el guard es global. Sin decorador basta con estar autenticado.
 - El rol no limita los datos: cada servicio filtra por copropiedad (auxiliar) o por unidad (residente).

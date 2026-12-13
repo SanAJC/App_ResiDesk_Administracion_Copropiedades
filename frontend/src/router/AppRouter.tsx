@@ -4,6 +4,7 @@ import { AdminShell } from "@/components/layout/AdminShell";
 import { ResidentShell } from "@/components/layout/ResidentShell";
 import { NotFound } from "./NotFound";
 import { Page } from "./Page";
+import { RequiereRol } from "./RequiereRol";
 import { adminRoutes, publicRoutes, residentRoutes, type AppRoute } from "./routes";
 
 function ScrollToTop() {
@@ -25,24 +26,28 @@ export function AppRouter() {
       <Routes>
         <Route
           element={
-            <AdminShell>
-              <Outlet />
-            </AdminShell>
+            <RequiereRol rol="ADMINISTRADOR">
+              <AdminShell>
+                <Outlet />
+              </AdminShell>
+            </RequiereRol>
           }
         >
           {adminRoutes.map(toRoute)}
-          <Route path="*" element={<NotFound />} />
         </Route>
         <Route
           element={
-            <ResidentShell>
-              <Outlet />
-            </ResidentShell>
+            <RequiereRol rol="RESIDENTE">
+              <ResidentShell>
+                <Outlet />
+              </ResidentShell>
+            </RequiereRol>
           }
         >
           {residentRoutes.map(toRoute)}
         </Route>
         {publicRoutes.map(toRoute)}
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </>
   );

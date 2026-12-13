@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { InjectDisk, StorageDisk } from '@nestjs/storage';
 import { PrismaService } from '../../database/prisma.service.js';
 import { CreateCopropiedadDto, UpdateCopropiedadDto } from './dto/copropiedad.js';
+import { generarCodigo } from './utils/codigo.js';
 
 const DETALLE = {
   ciudad: { select: { nombre: true, departamento: { select: { nombre: true } } } },
@@ -17,7 +18,10 @@ export class CopropiedadService {
 
   async create(data: CreateCopropiedadDto) {
     await this.validarNit(data.nit);
-    const copropiedad = await this.prisma.copropiedad.create({ data, include: DETALLE });
+    const copropiedad = await this.prisma.copropiedad.create({
+      data: { ...data, codigo_registro: generarCodigo() },
+      include: DETALLE,
+    });
     return this.respuesta(copropiedad);
   }
 
@@ -49,6 +53,17 @@ export class CopropiedadService {
     const copropiedad = await this.prisma.copropiedad.update({
       where: { id },
       data,
+      include: DETALLE,
+    });
+    return this.respuesta(copropiedad);
+  }
+
+  /** El código anterior deja de servir; las cuentas ya creadas no cambian. */
+  async renovarCodigo(id: number) {
+    await this.findOne(id);
+    const copropiedad = await this.prisma.copropiedad.update({
+      where: { id },
+      data: { codigo_registro: generarCodigo() },
       include: DETALLE,
     });
     return this.respuesta(copropiedad);

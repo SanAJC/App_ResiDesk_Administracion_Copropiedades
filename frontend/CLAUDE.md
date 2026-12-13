@@ -32,6 +32,7 @@ src/
   context/          contexto global con la API nativa de React
   router/           rutas, carga diferida y protección por rol
   api/              único lugar que habla con el backend
+  types/            tipos de los datos del backend, un archivo por recurso
   components/       compartido entre varias vistas
     ui/             shadcn
   hooks/            hooks compartidos
@@ -47,7 +48,7 @@ src/
 # Reglas de código
 
 - Código simple y legible: una sentencia por línea, sin líneas comprimidas. Archivos cortos; si una página crece, se separa en componentes.
-- TypeScript estricto, sin `any`. Los tipos de las respuestas del backend viven en `api/`.
+- TypeScript estricto, sin `any`. Los tipos de lo que se envía y recibe del backend viven en `src/types/`.
 - Evitar genéricos y abstracciones que cuesten leer.
 - Comentarios ligeros, en español, solo el porqué.
 - Textos de la interfaz en español.

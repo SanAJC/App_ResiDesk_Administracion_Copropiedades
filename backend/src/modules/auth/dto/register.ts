@@ -37,4 +37,10 @@ export class RegisterDto {
     @IsString()
     @MaxLength(20)
     telefono?: string;
+
+    // Lo entrega la administradora; admite minúsculas, espacios y guiones
+    @IsString()
+    @IsNotEmpty()
+    @MaxLength(20)
+    codigo_copropiedad: string;
 }

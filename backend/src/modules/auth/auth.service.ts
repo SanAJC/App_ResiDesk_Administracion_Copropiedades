@@ -25,6 +25,7 @@ export class AuthService {
         correo_login: data.email.toLowerCase(),
         password_hash: handlePassword,
         rol: Rol.RESIDENTE,
+        usuario_copropiedad: { create: { copropiedad_id: data.copropiedad_id } },
         // Si la persona ya existe se enlaza, sin cambiar sus datos
         persona: data.persona_id
           ? { connect: { id: data.persona_id } }
@@ -62,19 +63,42 @@ export class AuthService {
 
     const tokens = await this.jwtService.createSession(user.id, user.rol);
 
-    return {
-      user: {
-        id: user.id,
-        email: user.correo_login,
-        nombre: user.persona ? `${user.persona.nombres} ${user.persona.apellidos}` : null,
-        rol: user.rol,
+    return { user: this.datosUsuario(user), ...tokens };
+  }
+
+  /** Quién tiene la sesión: el front no puede leer las cookies. */
+  async perfil(userId: number) {
+    const user = await this.prisma.usuario.findUnique({
+      where: { id: userId, activo: true },
+      select: {
+        id: true,
+        correo_login: true,
+        rol: true,
+        persona: { select: { nombres: true, apellidos: true } },
       },
-      ...tokens,
-    };
+    });
+    if (!user) {
+      throw new UnauthorizedException('Sesión cerrada o expirada');
+    }
+    return { user: this.datosUsuario(user) };
   }
 
   async refresh(refreshToken: string) {
     return this.jwtService.rotateRefreshToken(refreshToken);
+  }
+
+  private datosUsuario(user: {
+    id: number;
+    correo_login: string;
+    rol: Rol;
+    persona: { nombres: string; apellidos: string } | null;
+  }) {
+    return {
+      id: user.id,
+      email: user.correo_login,
+      nombre: user.persona ? `${user.persona.nombres} ${user.persona.apellidos}` : null,
+      rol: user.rol,
+    };
   }
 
   /** sessionId lo entrega validateAccessToken (middleware), nunca el cuerpo de la petición. */

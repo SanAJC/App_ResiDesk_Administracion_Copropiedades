@@ -7,11 +7,17 @@ import { Input } from "@/components/ui/input";
 import buildingAsset from "@/assets/Build-Hero.webp";
 import appLogo from "@/assets/app-logo.png";
 import { nav } from "./admin-nav";
+import { useSesion } from "@/context/SesionContext";
+import { iniciales, nombreDe } from "@/lib/sesion";
+import { useCerrarSesion } from "@/hooks/use-cerrar-sesion";
 
 export function AdminSidebar({ onCollapse }: { onCollapse: () => void }) {
   const { property, setProperty, communities, requests } = useDemo();
   const [search, setSearch] = useState("");
   const pathname = useLocation().pathname;
+  const { usuario } = useSesion();
+  const cerrarSesion = useCerrarSesion();
+  const nombre = nombreDe(usuario);
   return (
     <aside className="workspace-sidebar">
       <div className="workspace-rail">
@@ -35,12 +41,16 @@ export function AdminSidebar({ onCollapse }: { onCollapse: () => void }) {
           ))}
         </nav>
         <div className="rail-bottom">
-          <Button variant="ghost" size="icon" title="Pantalla de acceso" asChild>
-            <Link to="/acceso" aria-label="Pantalla de acceso">
-              <LogOut />
-            </Link>
+          <Button
+            variant="ghost"
+            size="icon"
+            title="Cerrar sesión"
+            aria-label="Cerrar sesión"
+            onClick={cerrarSesion}
+          >
+            <LogOut />
           </Button>
-          <span className="initials bg-brand">MA</span>
+          <span className="initials bg-brand">{iniciales(nombre)}</span>
         </div>
       </div>
       <div className="workspace-panel">
@@ -121,15 +131,19 @@ export function AdminSidebar({ onCollapse }: { onCollapse: () => void }) {
             ))}
         </section>
         <div className="workspace-account">
-          <span className="initials bg-brand">MA</span>
+          <span className="initials bg-brand">{iniciales(nombre)}</span>
           <div>
-            <strong>María Alejandra</strong>
+            <strong>{nombre}</strong>
             <small>Administradora</small>
           </div>
-          <Button size="icon" variant="ghost" title="Pantalla de acceso" asChild>
-            <Link to="/acceso" aria-label="Abrir pantalla de acceso">
-              <LogOut className="size-4" />
-            </Link>
+          <Button
+            size="icon"
+            variant="ghost"
+            title="Cerrar sesión"
+            aria-label="Cerrar sesión"
+            onClick={cerrarSesion}
+          >
+            <LogOut className="size-4" />
           </Button>
         </div>
       </div>

@@ -90,6 +90,7 @@ CREATE TABLE copropiedad (
     telefono   varchar(20),
     correo     varchar(120),
     logo_url   text,
+    codigo_registro varchar(8) NOT NULL UNIQUE,  -- lo entrega la administradora para registrarse
     activa     boolean      NOT NULL DEFAULT true,
     creado_en  timestamptz  NOT NULL DEFAULT now()
 );

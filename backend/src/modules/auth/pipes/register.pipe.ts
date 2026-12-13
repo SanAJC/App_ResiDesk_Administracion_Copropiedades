@@ -6,7 +6,7 @@ import { RegisterDto } from '../dto/register.js';
 const MAX_SMALLINT = 32767; 
 
 
-export type Registro = RegisterDto & { persona_id?: number };
+export type Registro = RegisterDto & { copropiedad_id: number; persona_id?: number };
 
 /** Normaliza el registro y revisa contra la base. Corre después del ValidationPipe global. */
 @Injectable()
@@ -14,8 +14,18 @@ export class RegisterPipe implements PipeTransform<RegisterDto, Promise<Registro
   constructor(private readonly prisma: PrismaService) {}
 
   async transform(value: RegisterDto): Promise<Registro> {
-    const data: RegisterDto = {
+    // Se revisa primero: sin un código real no se puede averiguar qué correos o documentos existen
+    const copropiedad = await this.prisma.copropiedad.findUnique({
+      where: { codigo_registro: value.codigo_copropiedad.replace(/[\s-]/g, '').toUpperCase() },
+      select: { id: true, activa: true },
+    });
+    if (!copropiedad?.activa) {
+      throw new BadRequestException('Código de copropiedad no válido');
+    }
+
+    const data: Registro = {
       ...value,
+      copropiedad_id: copropiedad.id,
       email: value.email.toLowerCase(),
       numero_documento: normalizarDocumento(value.numero_documento),
       nombres: value.nombres.trim(),

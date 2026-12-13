@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import { Wallet, CalendarDays, MessageSquare, ArrowUpRight, Plus } from "lucide-react";
 import { useDemo } from "@/context/DemoContext";
+import { useSesion } from "@/context/SesionContext";
+import { nombreDe } from "@/lib/sesion";
 import { money } from "@/lib/residesk";
 import { Button } from "@/components/ui/button";
 import { Status } from "@/components/common/Status";
@@ -8,6 +10,7 @@ import building from "@/assets/Build-Hero.webp";
 
 export function InicioResidentePage() {
   const { bookings, requests } = useDemo();
+  const { usuario } = useSesion();
   const next = bookings.find(
     (b) =>
       b.property === "alameda" &&
@@ -19,8 +22,8 @@ export function InicioResidentePage() {
       <section className="resident-welcome">
         <img src={building} alt="Edificio de la comunidad" />
         <div>
-          <p className="eyebrow">ALAMEDA DEL PARQUE · T2-504</p>
-          <h1>Hola, Laura.</h1>
+          <p className="eyebrow">TU COMUNIDAD</p>
+          <h1>Hola, {nombreDe(usuario).split(" ")[0]}.</h1>
           <p>Qué bueno tenerte en casa.</p>
           <Button asChild>
             <Link to="/residente/reservar">

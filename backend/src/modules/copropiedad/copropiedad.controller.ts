@@ -73,6 +73,13 @@ export class CopropiedadController {
     return this.copropiedadService.update(id, data);
   }
 
+  @Accion('Código de registro cambiado')
+  @Roles([Rol.ADMINISTRADOR])
+  @Post(':id/codigo')
+  renovarCodigo(@Param('id', new IdPipe(MAX_INT)) id: number) {
+    return this.copropiedadService.renovarCodigo(id);
+  }
+
   @Accion('Logo de copropiedad cambiado')
   @Roles([Rol.ADMINISTRADOR])
   @Post(':id/logo')
