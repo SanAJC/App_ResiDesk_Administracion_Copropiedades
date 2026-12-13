@@ -9,6 +9,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly cuerpo?: unknown,
   ) {
     super(message);
   }
@@ -54,7 +55,7 @@ async function pedir(ruta: string, { metodo = "GET", cuerpo, signal }: Opciones)
   }
 }
 
-export async function api<T = void>(ruta: string, opciones: Opciones = {}): Promise<T> {
+async function enviar(ruta: string, opciones: Opciones) {
   let respuesta = await pedir(ruta, opciones);
 
   if (respuesta.status === 401 && !SIN_RENOVAR.includes(ruta)) {
@@ -65,9 +66,15 @@ export async function api<T = void>(ruta: string, opciones: Opciones = {}): Prom
   if (!respuesta.ok) {
     const error = (await respuesta.json().catch(() => null)) as RespuestaError | null;
     const mensaje = [error?.message].flat()[0] ?? "Ocurrió un error. Intenta de nuevo.";
-    throw new ApiError(mensaje, respuesta.status);
+    throw new ApiError(mensaje, respuesta.status, error);
   }
+  return respuesta;
+}
 
+export const descargar = async (ruta: string) => (await enviar(ruta, {})).blob();
+
+export async function api<T = void>(ruta: string, opciones: Opciones = {}): Promise<T> {
+  const respuesta = await enviar(ruta, opciones);
   if (respuesta.status === 204) return undefined as T;
   return (await respuesta.json()) as T;
 }

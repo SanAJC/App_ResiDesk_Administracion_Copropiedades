@@ -1,119 +1,113 @@
-import { ArrowDownToLine, Upload, Check } from "lucide-react";
+import { useState } from "react";
+import { ArrowDownToLine, Upload } from "lucide-react";
 import { toast } from "sonner";
-import { useDemo } from "@/context/DemoContext";
-import { money } from "@/lib/residesk";
-import { exportCSV } from "@/lib/export-csv";
+import { confirmarCarga, descargarPlantilla, subirCartera } from "@/api/cartera";
+import { ApiError } from "@/api/cliente";
+import { SectionHeader } from "@/components/common/SectionHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Status } from "@/components/common/Status";
-import { Field } from "@/components/common/Field";
-import { Table } from "@/components/common/Table";
-import { SectionHeader } from "@/components/common/SectionHeader";
+import { guardarArchivo } from "@/lib/descargar";
+import type { ErrorFila, Reporte } from "@/types/cartera";
+import { ReporteCarga } from "./ReporteCarga";
+import { TablaErrores } from "./TablaErrores";
 
-export function CargarArchivo({
-  file,
-  confirmed,
-  onFile,
-  onConfirm,
-}: {
-  file: string;
-  confirmed: boolean;
-  onFile: (name: string) => void;
-  onConfirm: () => void;
-}) {
-  const { communities } = useDemo();
+const MAXIMO = 5 * 1024 * 1024;
+
+type Props = {
+  copropiedadId: number;
+  onConfirmada: () => void;
+};
+
+export function CargarArchivo({ copropiedadId, onConfirmada }: Props) {
+  const [archivo, setArchivo] = useState("");
+  const [reporte, setReporte] = useState<Reporte | null>(null);
+  const [rechazo, setRechazo] = useState<{ mensaje: string; errores: ErrorFila[] } | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+
+  const subir = async (file: File | undefined) => {
+    if (!file) return;
+    setArchivo(file.name);
+    setReporte(null);
+    setRechazo(null);
+    if (file.size > MAXIMO) {
+      setRechazo({ mensaje: "El archivo supera 5 MB.", errores: [] });
+      return;
+    }
+    setOcupado(true);
+    try {
+      setReporte(await subirCartera(copropiedadId, file));
+    } catch (error) {
+      const cuerpo = error instanceof ApiError ? (error.cuerpo as { errores?: ErrorFila[] }) : null;
+      setRechazo({ mensaje: (error as Error).message, errores: cuerpo?.errores ?? [] });
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  const confirmar = async (id: number) => {
+    setOcupado(true);
+    try {
+      await confirmarCarga(copropiedadId, id);
+      toast.success("Cartera confirmada");
+      onConfirmada();
+    } catch (error) {
+      toast.error((error as Error).message);
+      setOcupado(false);
+    }
+  };
+
   return (
     <section className="section-surface">
       <SectionHeader title="Carga mensual de cartera" />
       <div className="upload-layout">
-        <div>
-          <Field label="Copropiedad">
-            <select className="form-select">
-              {communities.map((p) => (
-                <option key={p.id}>{p.name}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Fecha de corte">
-            <Input type="date" defaultValue="2026-11-30" />
-          </Field>
-          <Field label="Lectura del archivo">
-            <select className="form-select">
-              <option>Plantilla estándar</option>
-              <option>Mapear columnas</option>
-            </select>
-          </Field>
+        <div className="space-y-3">
+          <p className="text-sm text-muted-foreground">
+            Usa la plantilla: una fila por unidad y concepto, con la misma fecha de corte en todas.
+            Una unidad que no aparezca queda sin deuda.
+          </p>
           <Button
             variant="outline"
-            onClick={() =>
-              exportCSV("plantilla-cartera.csv", [
-                [
-                  "Código de unidad",
-                  "Documento del propietario",
-                  "Concepto",
-                  "Valor adeudado (COP)",
-                  "Días de mora",
-                  "Fecha de corte",
-                ],
-                ["T2-504", "1020345678", "Cuota de administración", "1250000", "60", "2026-11-30"],
-              ])
-            }
+            onClick={() => {
+              descargarPlantilla()
+                .then((libro) => guardarArchivo("plantilla_cartera.xlsx", libro))
+                .catch((e: Error) => toast.error(e.message));
+            }}
           >
             <ArrowDownToLine />
-            Descargar plantilla CSV
+            Descargar plantilla
           </Button>
         </div>
         <label className="upload-zone">
           <Upload className="size-8" />
-          <strong>{file || "Selecciona tu archivo Excel"}</strong>
-          <span>.xlsx o .xls</span>
+          <strong>{archivo || "Selecciona tu archivo Excel"}</strong>
+          <span>.xlsx, máximo 5 MB</span>
           <Input
             type="file"
-            accept=".xlsx,.xls"
+            accept=".xlsx"
             aria-label="Archivo de cartera"
+            disabled={ocupado}
             onChange={(e) => {
-              onFile(e.target.files?.[0]?.name ?? "");
+              void subir(e.target.files?.[0]);
+              // Permite volver a elegir el mismo archivo ya corregido
+              e.target.value = "";
             }}
           />
-          <small>Vista previa de ejemplo; el archivo no se procesa ni se guarda.</small>
+          <small>Nada cambia hasta que confirmes la carga.</small>
         </label>
       </div>
-      {file && (
-        <div className="mt-7">
-          <h3 className="font-medium mb-3">
-            Ejemplo de validación · no corresponde al archivo seleccionado
-          </h3>
-          <Table headers={["Fila", "Unidad", "Saldo", "Validación"]}>
-            <tr>
-              <td>2</td>
-              <td>T2-504</td>
-              <td>{money(1250000)}</td>
-              <td>
-                <Status>Confirmada</Status>
-              </td>
-            </tr>
-            <tr>
-              <td>3</td>
-              <td>T9-999</td>
-              <td>{money(480000)}</td>
-              <td>
-                <Status>Rechazada</Status>
-                <small className="block mt-1">Unidad no registrada</small>
-              </td>
-            </tr>
-          </Table>
-          <Button
-            className="mt-4"
-            disabled={confirmed}
-            onClick={() => {
-              onConfirm();
-              toast.success("Revisión de ejemplo completada. No se modificaron saldos.");
-            }}
-          >
-            <Check />
-            {confirmed ? "Revisión completada" : "Finalizar revisión de ejemplo"}
-          </Button>
+      {ocupado && !reporte && <p className="empty-state">Revisando el archivo…</p>}
+      {rechazo && (
+        <div className="mt-7 space-y-3">
+          <p className="text-sm text-destructive">{rechazo.mensaje}</p>
+          {!!rechazo.errores.length && <TablaErrores errores={rechazo.errores} />}
         </div>
+      )}
+      {reporte && (
+        <ReporteCarga
+          reporte={reporte}
+          ocupado={ocupado}
+          onConfirmar={() => void confirmar(reporte.carga.id)}
+        />
       )}
     </section>
   );

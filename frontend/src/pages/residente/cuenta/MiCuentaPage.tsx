@@ -1,37 +1,25 @@
-import { money } from "@/lib/residesk";
-import { Status } from "@/components/common/Status";
+import { verMiCartera } from "@/api/cartera";
+import { useConsulta } from "@/hooks/use-consulta";
+import { SaldoDeUnidad } from "./SaldoDeUnidad";
 
 export function MiCuentaPage() {
+  const { datos, error } = useConsulta(verMiCartera);
+
   return (
     <>
       <div className="resident-page-heading">
         <h1>Mi estado de cuenta</h1>
-        <span className="text-muted-foreground text-sm">Unidad T2-504</span>
       </div>
-      <section className="resident-balance">
-        <div>
-          <p className="eyebrow">SALDO PENDIENTE</p>
-          <h2>{money(1250000)}</h2>
-          <Status>En mora</Status>
-        </div>
-        <dl>
-          <div>
-            <dt>Concepto</dt>
-            <dd>Cuota de administración</dd>
-          </div>
-          <div>
-            <dt>Fecha de corte</dt>
-            <dd>30 noviembre 2026</dd>
-          </div>
-          <div>
-            <dt>Días de mora</dt>
-            <dd>60 días</dd>
-          </div>
-        </dl>
-      </section>
-      <p className="notice">
-        Saldo de ejemplo. Consulta con tu administración los medios y referencias de pago.
-      </p>
+      {error && <p className="empty-state">{error}</p>}
+      {!datos && !error && <p className="empty-state">Cargando…</p>}
+      {datos && !datos.length && (
+        <p className="empty-state">
+          Todavía no tienes una unidad asignada. Pide a tu administración que te vincule.
+        </p>
+      )}
+      {datos?.map((cuenta) => (
+        <SaldoDeUnidad key={cuenta.unidad_id} cuenta={cuenta} />
+      ))}
     </>
   );
 }
