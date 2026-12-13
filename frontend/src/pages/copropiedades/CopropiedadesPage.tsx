@@ -1,34 +1,35 @@
 import { useState } from "react";
-import { ArrowUpRight, Search, Plus, MapPin } from "lucide-react";
-import { useDemo } from "@/context/DemoContext";
-import { money } from "@/lib/residesk";
+import { Search, Plus } from "lucide-react";
+import { PageTitle } from "@/components/common/PageTitle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { PageTitle } from "@/components/common/PageTitle";
-import { Status } from "@/components/common/Status";
-import building from "@/assets/Build-Hero.webp";
+import { useCopropiedades } from "@/context/CopropiedadesContext";
+import { useDemo } from "@/context/DemoContext";
+import { CopropiedadCard } from "./components/CopropiedadCard";
 import { DetalleCopropiedadModal } from "./components/DetalleCopropiedadModal";
 import { NuevaCopropiedadModal } from "./components/NuevaCopropiedadModal";
 
 export function CopropiedadesPage() {
-  const { communities, property } = useDemo();
+  const { copropiedades, estado, recargar } = useCopropiedades();
+  const { property } = useDemo();
   const [search, setSearch] = useState("");
-  const [open, setOpen] = useState(false);
-  const [detail, setDetail] = useState<string | null>(null);
-  const [tab, setTab] = useState("Información");
-  const visible = communities.filter(
-    (p) =>
-      (property === "all" || p.id === property) &&
-      p.name.toLowerCase().includes(search.toLowerCase()),
+  const [nueva, setNueva] = useState(false);
+  const [detalle, setDetalle] = useState<number | null>(null);
+
+  const visibles = copropiedades.filter(
+    (c) =>
+      (property === "all" || String(c.id) === property) &&
+      c.nombre.toLowerCase().includes(search.toLowerCase()),
   );
-  const selected = communities.find((p) => p.id === detail);
+  const elegida = copropiedades.find((c) => c.id === detalle);
+
   return (
     <>
       <PageTitle
         title="Copropiedades"
         subtitle="Comunidades, unidades y personas bajo tu administración."
         action={
-          <Button onClick={() => setOpen(true)}>
+          <Button onClick={() => setNueva(true)}>
             <Plus />
             Nueva copropiedad
           </Button>
@@ -44,55 +45,43 @@ export function CopropiedadesPage() {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <span className="text-sm text-muted-foreground">{visible.length} copropiedades</span>
+        <span className="text-sm text-muted-foreground">{visibles.length} copropiedades</span>
       </div>
-      <div className="community-grid">
-        {visible.map((p) => (
-          <article className="community-card" key={p.id}>
-            <img src={building} alt={`Edificio de ${p.name}`} />
-            <div className="p-5">
-              <div className="flex items-center justify-between">
-                <p className="eyebrow">{p.city}</p>
-                <Status>Activa</Status>
-              </div>
-              <h2 className="text-xl mt-3">{p.name}</h2>
-              <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1">
-                <MapPin className="size-3" />
-                {p.address}
-              </p>
-              <div className="flex gap-7 my-6">
-                <div>
-                  <strong className="text-2xl">{p.units}</strong>
-                  <p className="text-xs text-muted-foreground">Unidades</p>
-                </div>
-                <div>
-                  <strong className="text-lg">{money(p.debt)}</strong>
-                  <p className="text-xs text-muted-foreground">Cartera en mora</p>
-                </div>
-              </div>
-              <Button
-                variant="outline"
-                className="w-full justify-between"
-                onClick={() => {
-                  setDetail(p.id);
-                  setTab("Información");
-                }}
-              >
-                Administrar
-                <ArrowUpRight />
-              </Button>
-            </div>
-          </article>
-        ))}
-      </div>
-      {!visible.length && <p className="empty-state">No hay copropiedades con esta búsqueda.</p>}
-      <NuevaCopropiedadModal open={open} onClose={() => setOpen(false)} />
-      <DetalleCopropiedadModal
-        selected={selected}
-        tab={tab}
-        onTab={setTab}
-        onClose={() => setDetail(null)}
+      {estado === "cargando" && <p className="empty-state">Cargando…</p>}
+      {estado === "error" && (
+        <div className="empty-state">
+          <p>No se pudieron cargar las copropiedades.</p>
+          <Button onClick={recargar}>Reintentar</Button>
+        </div>
+      )}
+      {estado === "lista" && (
+        <>
+          <div className="community-grid">
+            {visibles.map((c) => (
+              <CopropiedadCard key={c.id} copropiedad={c} onAdministrar={() => setDetalle(c.id)} />
+            ))}
+          </div>
+          {!visibles.length && (
+            <p className="empty-state">
+              {copropiedades.length
+                ? "No hay copropiedades con esta búsqueda."
+                : "Aún no tienes copropiedades. Crea la primera."}
+            </p>
+          )}
+        </>
+      )}
+      <NuevaCopropiedadModal
+        open={nueva}
+        onClose={() => setNueva(false)}
+        onCreada={(id) => {
+          setNueva(false);
+          // Se abre el detalle para entregar el código
+          setDetalle(id);
+        }}
       />
+      {elegida && (
+        <DetalleCopropiedadModal copropiedad={elegida} onClose={() => setDetalle(null)} />
+      )}
     </>
   );
 }

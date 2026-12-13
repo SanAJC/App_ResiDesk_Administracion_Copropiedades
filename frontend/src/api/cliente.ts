@@ -38,12 +38,14 @@ function renovar() {
 }
 
 async function pedir(ruta: string, { metodo = "GET", cuerpo, signal }: Opciones) {
+  // Los archivos van como FormData: el navegador pone el Content-Type
+  const archivo = cuerpo instanceof FormData;
   try {
     return await fetch(`${BASE}${ruta}`, {
       method: metodo,
       credentials: "include",
-      headers: cuerpo ? { "Content-Type": "application/json" } : {},
-      body: cuerpo ? JSON.stringify(cuerpo) : null,
+      headers: cuerpo && !archivo ? { "Content-Type": "application/json" } : {},
+      body: archivo ? cuerpo : cuerpo ? JSON.stringify(cuerpo) : null,
       signal: signal ?? null,
     });
   } catch (error) {

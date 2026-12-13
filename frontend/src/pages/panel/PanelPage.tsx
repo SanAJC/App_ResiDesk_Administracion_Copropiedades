@@ -1,4 +1,5 @@
 import { Building2, Wallet, CalendarDays, MessageSquare } from "lucide-react";
+import { useCopropiedades } from "@/context/CopropiedadesContext";
 import { useDemo } from "@/context/DemoContext";
 import { money } from "@/lib/residesk";
 import { Status } from "@/components/common/Status";
@@ -12,6 +13,10 @@ import { PropertyBanner } from "./components/PropertyBanner";
 export function PanelPage() {
   const { communities, property, bookings, requests } = useDemo();
   const visible = communities.filter((p) => property === "all" || p.id === property);
+  const { copropiedades } = useCopropiedades();
+  const activas = copropiedades.filter(
+    (c) => c.activa && (property === "all" || String(c.id) === property),
+  );
   const filteredBookings = bookings.filter((b) => property === "all" || b.property === property);
   const filteredRequests = requests.filter((r) => property === "all" || r.property === property);
   return (
@@ -21,8 +26,8 @@ export function PanelPage() {
         items={[
           {
             label: "Copropiedades",
-            value: String(visible.length).padStart(2, "0"),
-            note: `${visible.reduce((s, p) => s + p.units, 0)} unidades administradas`,
+            value: String(activas.length).padStart(2, "0"),
+            note: `${activas.reduce((s, c) => s + c.numero_unidades, 0)} unidades administradas`,
             icon: Building2,
           },
           {

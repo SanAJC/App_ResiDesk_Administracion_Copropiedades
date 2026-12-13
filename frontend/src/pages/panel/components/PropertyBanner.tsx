@@ -1,27 +1,36 @@
 import { Link } from "react-router-dom";
 import { CalendarDays, ArrowUpRight, MoreHorizontal } from "lucide-react";
+import { useCopropiedades } from "@/context/CopropiedadesContext";
 import { useDemo } from "@/context/DemoContext";
+import { useSesion } from "@/context/SesionContext";
+import { iniciales, nombreDe } from "@/lib/sesion";
 import { Button } from "@/components/ui/button";
-import buildingAsset from "@/assets/Build-Hero.webp";
+import buildingAsset from "@/assets/edificio.webp";
 
 export function PropertyBanner() {
-  const { communities, property } = useDemo();
-  const selected = communities.find((p) => p.id === property) ?? communities[0];
+  const { property } = useDemo();
+  const { copropiedades } = useCopropiedades();
+  const { usuario } = useSesion();
+  const elegida = copropiedades.find((c) => String(c.id) === property) ?? copropiedades[0];
   return (
     <section className="property-banner original-banner">
       <img src={buildingAsset} alt="Edificio residencial con balcones amarillos" />
       <div className="banner-content">
-        <h1>{selected?.name ?? "Mis copropiedades"}</h1>
+        <h1>{elegida?.nombre ?? "Mis copropiedades"}</h1>
         <p>
-          {selected?.address} · {selected?.city}
+          {elegida
+            ? `${elegida.direccion} · ${elegida.ciudad.nombre}`
+            : "Crea tu primera copropiedad para empezar."}
         </p>
-        <p className="banner-unit-count">{selected?.units} unidades · Comunidad residencial</p>
+        {elegida && (
+          <p className="banner-unit-count">
+            {elegida.numero_unidades} unidades · Comunidad residencial
+          </p>
+        )}
         <div className="banner-team">
           <span>Administración</span>
           <div className="flex items-center gap-2">
-            <span className="team-avatar">MA</span>
-            <span className="team-avatar team-avatar-secondary">AC</span>
-            <span className="team-avatar team-avatar-tertiary">LM</span>
+            <span className="team-avatar">{iniciales(nombreDe(usuario))}</span>
             <Button variant="ghost" size="sm" asChild>
               <Link to="/copropiedades">
                 Ver comunidad

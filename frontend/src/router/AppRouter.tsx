@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { ResidentShell } from "@/components/layout/ResidentShell";
+import { CopropiedadesProvider } from "@/context/CopropiedadesContext";
 import { NotFound } from "./NotFound";
 import { Page } from "./Page";
 import { RequiereRol } from "./RequiereRol";
@@ -27,9 +28,11 @@ export function AppRouter() {
         <Route
           element={
             <RequiereRol rol="ADMINISTRADOR">
-              <AdminShell>
-                <Outlet />
-              </AdminShell>
+              <CopropiedadesProvider>
+                <AdminShell>
+                  <Outlet />
+                </AdminShell>
+              </CopropiedadesProvider>
             </RequiereRol>
           }
         >

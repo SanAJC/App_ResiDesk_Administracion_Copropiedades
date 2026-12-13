@@ -1,13 +1,15 @@
 import { Link, useLocation } from "react-router-dom";
 import { Bell, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useDemo } from "@/context/DemoContext";
+import { useCopropiedades } from "@/context/CopropiedadesContext";
 import { Button } from "@/components/ui/button";
 import { nav } from "./admin-nav";
 import { useSesion } from "@/context/SesionContext";
 import { iniciales, nombreDe } from "@/lib/sesion";
 
 export function AdminTopbar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
-  const { property, setProperty, communities } = useDemo();
+  const { property, setProperty } = useDemo();
+  const { copropiedades } = useCopropiedades();
   const pathname = useLocation().pathname;
   const { usuario } = useSesion();
   return (
@@ -37,9 +39,9 @@ export function AdminTopbar({ collapsed, onToggle }: { collapsed: boolean; onTog
           className="community-select"
         >
           <option value="all">Todas las copropiedades</option>
-          {communities.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
+          {copropiedades.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nombre}
             </option>
           ))}
         </select>

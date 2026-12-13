@@ -1,5 +1,9 @@
 import type { TipoDocumento } from "@/types/auth";
+import type { Ciudad } from "@/types/copropiedad";
 import { api } from "./cliente";
 
 export const listarTiposDocumento = (signal?: AbortSignal) =>
   api<TipoDocumento[]>("/catalogos/tipo-documento", { signal });
+
+export const listarCiudades = (signal?: AbortSignal) =>
+  api<Ciudad[]>("/catalogos/ciudad", { signal });

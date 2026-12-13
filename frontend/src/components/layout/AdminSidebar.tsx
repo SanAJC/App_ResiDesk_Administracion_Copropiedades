@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { LogOut, ChevronDown, PanelLeftClose, Search } from "lucide-react";
 import { useDemo } from "@/context/DemoContext";
+import { useCopropiedades } from "@/context/CopropiedadesContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import buildingAsset from "@/assets/Build-Hero.webp";
+import buildingAsset from "@/assets/edificio.webp";
 import appLogo from "@/assets/app-logo.png";
 import { nav } from "./admin-nav";
 import { useSesion } from "@/context/SesionContext";
@@ -12,7 +13,8 @@ import { iniciales, nombreDe } from "@/lib/sesion";
 import { useCerrarSesion } from "@/hooks/use-cerrar-sesion";
 
 export function AdminSidebar({ onCollapse }: { onCollapse: () => void }) {
-  const { property, setProperty, communities, requests } = useDemo();
+  const { property, setProperty, requests } = useDemo();
+  const { copropiedades } = useCopropiedades();
   const [search, setSearch] = useState("");
   const pathname = useLocation().pathname;
   const { usuario } = useSesion();
@@ -106,29 +108,32 @@ export function AdminSidebar({ onCollapse }: { onCollapse: () => void }) {
         <section className="workspace-section property-section">
           <div className="workspace-section-title">
             <span>Copropiedades</span>
-            <span>{communities.length}</span>
+            <span>{copropiedades.length}</span>
           </div>
-          {communities
-            .filter((p) => p.name.toLowerCase().includes(search.toLowerCase()))
-            .map((p) => (
-              <Button
-                key={p.id}
-                variant="ghost"
-                className={`property-nav ${property === p.id ? "property-nav-current" : ""}`}
-                onClick={() => setProperty(property === p.id ? "all" : p.id)}
-              >
-                <span className="property-nav-image">
-                  <img src={buildingAsset} alt="" />
-                </span>
-                <span>
-                  <strong>{p.name}</strong>
-                  <small>
-                    {p.city} · {p.units} unidades
-                  </small>
-                </span>
-                <ChevronDown className="size-3 ml-auto" />
-              </Button>
-            ))}
+          {copropiedades
+            .filter((c) => c.nombre.toLowerCase().includes(search.toLowerCase()))
+            .map((c) => {
+              const id = String(c.id);
+              return (
+                <Button
+                  key={c.id}
+                  variant="ghost"
+                  className={`property-nav ${property === id ? "property-nav-current" : ""}`}
+                  onClick={() => setProperty(property === id ? "all" : id)}
+                >
+                  <span className="property-nav-image">
+                    <img src={c.logo_url ?? buildingAsset} alt="" />
+                  </span>
+                  <span>
+                    <strong>{c.nombre}</strong>
+                    <small>
+                      {c.ciudad.nombre} · {c.numero_unidades} unidades
+                    </small>
+                  </span>
+                  <ChevronDown className="size-3 ml-auto" />
+                </Button>
+              );
+            })}
         </section>
         <div className="workspace-account">
           <span className="initials bg-brand">{iniciales(nombre)}</span>

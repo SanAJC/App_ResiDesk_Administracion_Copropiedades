@@ -1,136 +1,86 @@
-import { Users, ArrowDownToLine } from "lucide-react";
+import { useState } from "react";
+import { ArrowDownToLine } from "lucide-react";
 import { toast } from "sonner";
-import { exportCSV } from "@/lib/export-csv";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Status } from "@/components/common/Status";
-import { Field } from "@/components/common/Field";
+import { actualizarCopropiedad, subirLogo } from "@/api/copropiedades";
 import { Modal } from "@/components/common/Modal";
-import { Table } from "@/components/common/Table";
-import type { properties } from "@/lib/residesk";
+import { Button } from "@/components/ui/button";
+import { useCopropiedades } from "@/context/CopropiedadesContext";
+import { exportCSV } from "@/lib/export-csv";
+import type { Copropiedad, CopropiedadDatos } from "@/types/copropiedad";
+import { CampoLogo } from "./CampoLogo";
+import { CodigoRegistro } from "./CodigoRegistro";
+import { CopropiedadFormulario } from "./CopropiedadFormulario";
+
+const PESTANAS = ["Información", "Unidades", "Personas", "Accesos"];
+
+const COLUMNAS = [
+  "Código de unidad",
+  "Tipo",
+  "Coeficiente",
+  "Nombre",
+  "Documento",
+  "Correo",
+  "Teléfono",
+];
 
 export function DetalleCopropiedadModal({
-  selected,
-  tab,
-  onTab,
+  copropiedad,
   onClose,
 }: {
-  selected: (typeof properties)[number] | undefined;
-  tab: string;
-  onTab: (tab: string) => void;
+  copropiedad: Copropiedad;
   onClose: () => void;
 }) {
+  const { guardar } = useCopropiedades();
+  const [pestana, setPestana] = useState("Información");
+  const [logo, setLogo] = useState<File | null>(null);
+
+  const actualizar = async (datos: CopropiedadDatos) => {
+    guardar(await actualizarCopropiedad(copropiedad.id, datos));
+    if (logo) {
+      guardar(await subirLogo(copropiedad.id, logo));
+      setLogo(null);
+    }
+    toast.success("Cambios guardados");
+  };
+
   return (
-    <Modal title={selected?.name ?? "Copropiedad"} open={!!selected} onClose={onClose}>
+    <Modal
+      title={copropiedad.nombre}
+      description={`${copropiedad.numero_unidades} unidades · ${copropiedad.ciudad.nombre}`}
+      open
+      onClose={onClose}
+    >
       <div className="tabs-row">
-        {["Información", "Unidades", "Personas", "Accesos"].map((t) => (
+        {PESTANAS.map((t) => (
           <Button
             variant="ghost"
             key={t}
-            className={tab === t ? "tab-active" : ""}
-            onClick={() => onTab(t)}
+            className={pestana === t ? "tab-active" : ""}
+            onClick={() => setPestana(t)}
           >
             {t}
           </Button>
         ))}
       </div>
-      {tab === "Información" && (
+      {pestana === "Información" ? (
         <div className="space-y-4">
-          <Field label="NIT">
-            <Input defaultValue={selected?.nit} />
-          </Field>
-          <Field label="Dirección">
-            <Input defaultValue={selected?.address} />
-          </Field>
-          <Field label="Contacto">
-            <Input defaultValue={selected?.contact} />
-          </Field>
-          <Button
-            onClick={() => toast.info("Los cambios de ficha son una vista previa; no se guardan.")}
+          <CodigoRegistro copropiedad={copropiedad} />
+          <CopropiedadFormulario
+            inicial={copropiedad}
+            accion="Guardar cambios"
+            onGuardar={actualizar}
           >
-            Revisar ficha
-          </Button>
+            <CampoLogo onElegir={setLogo} />
+          </CopropiedadFormulario>
         </div>
+      ) : (
+        <p className="empty-state">{pestana}: todavía sin conectar.</p>
       )}
-      {tab === "Unidades" && (
-        <>
-          <Table headers={["Unidad", "Tipo", "Coeficiente"]}>
-            {["T1-302", "T2-504", "P-042"].map((u, i) => (
-              <tr key={u}>
-                <td>{u}</td>
-                <td>{i === 2 ? "Parqueadero" : "Apartamento"}</td>
-                <td>{i === 2 ? "0,12 %" : "0,78 %"}</td>
-              </tr>
-            ))}
-          </Table>
-          <Button
-            variant="outline"
-            className="mt-4"
-            onClick={() =>
-              exportCSV("plantilla-unidades.csv", [
-                [
-                  "Código de unidad",
-                  "Tipo",
-                  "Coeficiente",
-                  "Nombre",
-                  "Documento",
-                  "Correo",
-                  "Teléfono",
-                ],
-              ])
-            }
-          >
-            <ArrowDownToLine />
-            Plantilla de carga
-          </Button>
-        </>
-      )}
-      {tab === "Personas" && (
-        <Table headers={["Nombre", "Unidad", "Relación", "Autorización de datos"]}>
-          <tr>
-            <td>Laura Martínez</td>
-            <td>T2-504</td>
-            <td>Propietaria / residente</td>
-            <td>
-              <Status>Confirmada</Status>
-            </td>
-          </tr>
-          <tr>
-            <td>Carlos Pérez</td>
-            <td>T1-302</td>
-            <td>Residente</td>
-            <td>
-              <Status>Pendiente</Status>
-            </td>
-          </tr>
-        </Table>
-      )}
-      {tab === "Accesos" && (
-        <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            Vista previa de roles; no otorga permisos reales.
-          </p>
-          {[
-            "Administradora · todos los módulos",
-            "Auxiliar · permisos por módulo",
-            "Residente · su unidad",
-          ].map((r) => (
-            <div
-              key={r}
-              className="flex items-center justify-between border-b border-border py-3 text-sm"
-            >
-              <span>{r}</span>
-              <Users className="size-4" />
-            </div>
-          ))}
-          <Field label="Permisos del auxiliar">
-            <select className="form-select">
-              <option>Cartera y solicitudes</option>
-              <option>Solo solicitudes</option>
-              <option>Reservas y solicitudes</option>
-            </select>
-          </Field>
-        </div>
+      {pestana === "Unidades" && (
+        <Button variant="outline" onClick={() => exportCSV("plantilla-unidades.csv", [COLUMNAS])}>
+          <ArrowDownToLine />
+          Plantilla de carga
+        </Button>
       )}
     </Modal>
   );

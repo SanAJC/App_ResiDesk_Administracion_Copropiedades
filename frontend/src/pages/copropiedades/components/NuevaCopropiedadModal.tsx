@@ -1,59 +1,44 @@
+import { useState } from "react";
 import { toast } from "sonner";
-import { useDemo } from "@/context/DemoContext";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Field } from "@/components/common/Field";
+import { crearCopropiedad, subirLogo } from "@/api/copropiedades";
 import { Modal } from "@/components/common/Modal";
+import { useCopropiedades } from "@/context/CopropiedadesContext";
+import type { CopropiedadDatos } from "@/types/copropiedad";
+import { CampoLogo } from "./CampoLogo";
+import { CopropiedadFormulario } from "./CopropiedadFormulario";
 
-export function NuevaCopropiedadModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { setCommunities } = useDemo();
+type Props = { open: boolean; onClose: () => void; onCreada: (id: number) => void };
+
+export function NuevaCopropiedadModal({ open, onClose, onCreada }: Props) {
+  const { guardar } = useCopropiedades();
+  const [logo, setLogo] = useState<File | null>(null);
+
+  const crear = async (datos: CopropiedadDatos) => {
+    let creada = await crearCopropiedad(datos);
+    if (logo) {
+      // La copropiedad ya existe: si falla el logo no se repite la creación
+      try {
+        creada = await subirLogo(creada.id, logo);
+      } catch (error) {
+        toast.error(`No se pudo subir el logo: ${(error as Error).message}`);
+      }
+    }
+    guardar(creada);
+    setLogo(null);
+    toast.success("Copropiedad creada");
+    onCreada(creada.id);
+  };
+
   return (
-    <Modal title="Nueva copropiedad" open={open} onClose={onClose}>
-      <form
-        className="form-grid"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const f = new FormData(e.currentTarget);
-          setCommunities((prev) => [
-            ...prev,
-            {
-              id: crypto.randomUUID(),
-              name: String(f.get("name")),
-              city: String(f.get("city")),
-              address: String(f.get("address")),
-              nit: String(f.get("nit")),
-              units: Number(f.get("units")),
-              debt: 0,
-              contact: String(f.get("contact")),
-            },
-          ]);
-          onClose();
-          toast.success("Copropiedad agregada a la demostración");
-        }}
-      >
-        <Field label="Nombre">
-          <Input name="name" required />
-        </Field>
-        <Field label="NIT">
-          <Input name="nit" required />
-        </Field>
-        <Field label="Dirección">
-          <Input name="address" required />
-        </Field>
-        <Field label="Ciudad">
-          <Input name="city" required />
-        </Field>
-        <Field label="Número de unidades">
-          <Input name="units" type="number" min="1" required />
-        </Field>
-        <Field label="Correo de contacto">
-          <Input name="contact" type="email" required />
-        </Field>
-        <Field label="Logo">
-          <Input type="file" accept="image/*" />
-        </Field>
-        <Button type="submit">Crear copropiedad</Button>
-      </form>
+    <Modal
+      title="Nueva copropiedad"
+      description="Se genera un código para que los residentes se registren."
+      open={open}
+      onClose={onClose}
+    >
+      <CopropiedadFormulario accion="Crear copropiedad" onGuardar={crear}>
+        <CampoLogo onElegir={setLogo} />
+      </CopropiedadFormulario>
     </Modal>
   );
 }
