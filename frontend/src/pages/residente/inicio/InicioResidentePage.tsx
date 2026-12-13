@@ -1,12 +1,12 @@
 import { Link } from "react-router-dom";
-import { Wallet, CalendarDays, MessageSquare, ArrowUpRight, Plus } from "lucide-react";
+import { CalendarDays, MessageSquare, ArrowUpRight, Plus } from "lucide-react";
 import { useDemo } from "@/context/DemoContext";
 import { useSesion } from "@/context/SesionContext";
 import { nombreDe } from "@/lib/sesion";
-import { money } from "@/lib/residesk";
 import { Button } from "@/components/ui/button";
 import { Status } from "@/components/common/Status";
 import building from "@/assets/Build-Hero.webp";
+import { TarjetaCuenta } from "./components/TarjetaCuenta";
 
 export function InicioResidentePage() {
   const { bookings, requests } = useDemo();
@@ -57,21 +57,7 @@ export function InicioResidentePage() {
             <p>Aún no tienes reservas activas.</p>
           )}
         </section>
-        <section className="resident-overview">
-          <div className="resident-section-heading">
-            <Wallet />
-            <h2>Tu estado de cuenta</h2>
-          </div>
-          <Status>En mora</Status>
-          <h3>{money(1250000)}</h3>
-          <p>Saldo pendiente · Corte 30 nov. 2026</p>
-          <Button variant="link" asChild>
-            <Link to="/residente/cuenta">
-              Consultar cuenta
-              <ArrowUpRight />
-            </Link>
-          </Button>
-        </section>
+        <TarjetaCuenta />
       </div>
       <section className="resident-contact">
         <div>
