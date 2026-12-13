@@ -29,3 +29,8 @@ export type Vinculo = {
   persona: Omit<Persona, "id" | "tipo_documento_id">;
   tipo_vinculo: { nombre: string };
 };
+
+export type ResidenteSinUnidad = Pick<
+  Persona,
+  "id" | "nombres" | "apellidos" | "numero_documento" | "correo" | "telefono" | "tipo_documento"
+>;

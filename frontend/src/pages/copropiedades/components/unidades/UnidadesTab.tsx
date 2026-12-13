@@ -10,6 +10,7 @@ import { exportCSV } from "@/lib/export-csv";
 import type { Copropiedad } from "@/types/copropiedad";
 import type { Unidad, UnidadDatos } from "@/types/unidad";
 import { BotonConfirmar } from "../BotonConfirmar";
+import { ResidentesSinUnidad } from "./ResidentesSinUnidad";
 import { UnidadFormulario } from "./UnidadFormulario";
 import { VinculosUnidad } from "./VinculosUnidad";
 
@@ -31,6 +32,9 @@ export function UnidadesTab({ copropiedad }: { copropiedad: Copropiedad }) {
   const [editando, setEditando] = useState<Unidad | "nueva" | null>(null);
   const [abierta, setAbierta] = useState<number | null>(null);
   const [buscar, setBuscar] = useState("");
+  // Sube cuando cambia un vínculo: las dos listas se vuelven a pedir
+  const [version, setVersion] = useState(0);
+  const vinculosCambiaron = () => setVersion((v) => v + 1);
 
   const visibles = datos?.filter((u) => u.codigo.toLowerCase().includes(buscar.toLowerCase()));
   // El total lo calcula el backend: aquí solo se refleja sin volver a pedir la lista
@@ -78,6 +82,15 @@ export function UnidadesTab({ copropiedad }: { copropiedad: Copropiedad }) {
           Plantilla
         </Button>
       </div>
+      <ResidentesSinUnidad
+        key={version}
+        copropiedadId={id}
+        unidades={datos ?? []}
+        onAsignado={(unidadId) => {
+          setAbierta(unidadId);
+          vinculosCambiaron();
+        }}
+      />
       {error && <p className="empty-state">{error}</p>}
       {!datos && !error && <p className="empty-state">Cargando…</p>}
       {visibles && !visibles.length && <p className="empty-state">No hay unidades.</p>}
@@ -112,12 +125,20 @@ export function UnidadesTab({ copropiedad }: { copropiedad: Copropiedad }) {
                     await borrarUnidad(id, unidad.id);
                     contar(-1);
                     recargar();
+                    vinculosCambiaron();
                     toast.success("Unidad borrada");
                   }}
                 />
               </div>
             </div>
-            {abierta === unidad.id && <VinculosUnidad copropiedadId={id} unidadId={unidad.id} />}
+            {abierta === unidad.id && (
+              <VinculosUnidad
+                key={version}
+                copropiedadId={id}
+                unidadId={unidad.id}
+                onCambio={vinculosCambiaron}
+              />
+            )}
           </li>
         ))}
       </ul>

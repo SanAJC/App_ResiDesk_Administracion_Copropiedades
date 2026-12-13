@@ -12,15 +12,18 @@ import { NuevoVinculo } from "./NuevoVinculo";
 export function VinculosUnidad({
   copropiedadId,
   unidadId,
+  onCambio,
 }: {
   copropiedadId: number;
   unidadId: number;
+  /** El padre vuelve a montar la lista, así que aquí no se recarga. */
+  onCambio: () => void;
 }) {
   const pedir = useCallback(
     (signal: AbortSignal) => listarVinculos(copropiedadId, unidadId, signal),
     [copropiedadId, unidadId],
   );
-  const { datos, error, recargar } = useConsulta(pedir);
+  const { datos, error } = useConsulta(pedir);
   const [agregando, setAgregando] = useState(false);
 
   return (
@@ -47,7 +50,7 @@ export function VinculosUnidad({
                 variant="ghost"
                 onClick={() => {
                   actualizarVinculo(copropiedadId, unidadId, vinculo.id, { es_principal: true })
-                    .then(recargar)
+                    .then(onCambio)
                     .catch((e: Error) => toast.error(e.message));
                 }}
               >
@@ -60,14 +63,14 @@ export function VinculosUnidad({
                 await actualizarVinculo(copropiedadId, unidadId, vinculo.id, {
                   fecha_fin: hoyBogota(),
                 });
-                recargar();
+                onCambio();
               }}
             />
             <BotonConfirmar
               texto="Quitar"
               onConfirmar={async () => {
                 await quitarVinculo(copropiedadId, unidadId, vinculo.id);
-                recargar();
+                onCambio();
               }}
             />
           </div>
@@ -78,10 +81,7 @@ export function VinculosUnidad({
           copropiedadId={copropiedadId}
           unidadId={unidadId}
           onCancelar={() => setAgregando(false)}
-          onListo={() => {
-            setAgregando(false);
-            recargar();
-          }}
+          onListo={onCambio}
         />
       ) : (
         <Button size="sm" variant="outline" onClick={() => setAgregando(true)}>

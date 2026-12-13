@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service.js';
+import { Rol } from '../../generated/prisma/enums.js';
 import { CreateUnidadPersonaDto, UpdateUnidadPersonaDto } from './dto/unidad_persona.js';
 import { aTexto, hoy } from './utils/fecha.js';
 
@@ -120,6 +121,40 @@ export class UnidadPersonaService {
   async remove(copropiedadId: number, unidad_id: number, id: number) {
     await this.buscar(copropiedadId, unidad_id, id);
     await this.prisma.unidad_persona.delete({ where: { id } });
+  }
+
+  /** Se registraron con el código de la copropiedad y aún no tienen unidad vigente en ella. */
+  async sinUnidad(copropiedad_id: number) {
+    const copropiedad = await this.prisma.copropiedad.findUnique({
+      where: { id: copropiedad_id },
+      select: { id: true },
+    });
+    if (!copropiedad) {
+      throw new NotFoundException('Copropiedad no encontrada');
+    }
+
+    return this.prisma.persona.findMany({
+      where: {
+        usuario: {
+          is: {
+            rol: Rol.RESIDENTE,
+            activo: true,
+            usuario_copropiedad: { some: { copropiedad_id } },
+          },
+        },
+        unidad_persona: { none: { fecha_fin: null, unidad: { copropiedad_id } } },
+      },
+      select: {
+        id: true,
+        nombres: true,
+        apellidos: true,
+        numero_documento: true,
+        correo: true,
+        telefono: true,
+        tipo_documento: { select: { codigo: true } },
+      },
+      orderBy: [{ apellidos: 'asc' }, { nombres: 'asc' }, { id: 'asc' }],
+    });
   }
 
   private async validarUnidad(copropiedad_id: number, id: number) {
