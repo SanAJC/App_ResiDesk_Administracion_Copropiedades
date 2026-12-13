@@ -78,6 +78,7 @@ Los valores fijos que usa la lógica van como enum (ej. `Rol`).
 ## Logs (`src/common/logs/`)
 
 - Cada petición deja una línea (`HTTP`) con estado, duración, usuario y el mensaje de error. Nunca se registran cuerpos, contraseñas ni cookies.
+- Con `NODE_ENV=production` no se imprimen las líneas `HTTP` (las peticiones ya están en Observe); las de `Acción` sí. No activar `forwardLogs`: el plan gratuito de Observe no incluye logs.
 - Una ruta nueva que cambie datos importantes lleva `@Accion('Texto en pasado')`: deja una línea (`Acción`) solo si terminó bien.
 
 # ResiDesk: alcance del backend

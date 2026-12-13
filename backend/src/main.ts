@@ -16,8 +16,9 @@ async function bootstrap() {
     origin: (process.env.CORS_ORIGIN ?? 'http://localhost:5173').split(','),
     credentials: true,
   });
-  // Va primero para registrar también lo que se rechaza después
-  app.use(logPeticiones);
+  // En producción las peticiones ya las registra Observe. En desarrollo va primero
+  // para anotar también lo que se rechaza después.
+  if (process.env.NODE_ENV !== 'production') app.use(logPeticiones);
   app.use(cookieParser());
   app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
   app.useGlobalInterceptors(new AccionesInterceptor(app.get(Reflector)));
