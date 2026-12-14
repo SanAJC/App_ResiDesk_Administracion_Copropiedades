@@ -17,6 +17,12 @@ export class DisponibilidadController {
     return this.disponibilidadService.zonasDeResidente(req.user!.userId);
   }
 
+  @Roles([Rol.RESIDENTE])
+  @Get('mis-unidades')
+  unidades(@Req() req: Request) {
+    return this.disponibilidadService.unidadesDeResidente(req.user!.userId);
+  }
+
   @Roles([Rol.ADMINISTRADOR, Rol.RESIDENTE])
   @Get('zonas/:zonaId/disponibilidad')
   disponibilidad(

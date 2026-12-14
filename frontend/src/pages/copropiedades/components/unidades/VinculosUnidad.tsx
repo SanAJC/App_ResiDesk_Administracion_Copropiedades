@@ -6,7 +6,7 @@ import { Status } from "@/components/common/Status";
 import { Button } from "@/components/ui/button";
 import { useConsulta } from "@/hooks/use-consulta";
 import { hoyBogota } from "@/lib/fecha";
-import { BotonConfirmar } from "../BotonConfirmar";
+import { BotonConfirmar } from "@/components/common/BotonConfirmar";
 import { NuevoVinculo } from "./NuevoVinculo";
 
 export function VinculosUnidad({

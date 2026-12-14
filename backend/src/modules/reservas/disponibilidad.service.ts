@@ -26,6 +26,17 @@ export class DisponibilidadService {
     return this.zonas.findActivas([...new Set(unidades.map((unidad) => unidad.copropiedad_id))]);
   }
 
+  /** A nombre de qué unidades puede reservar. */
+  async unidadesDeResidente(usuario_id: number) {
+    const { unidades } = await this.acceso.unidadesDe(usuario_id);
+    const copropiedades = await this.prisma.copropiedad.findMany({
+      where: { id: { in: unidades.map((unidad) => unidad.copropiedad_id) } },
+      select: { id: true, nombre: true },
+    });
+    const nombres = new Map(copropiedades.map((c) => [c.id, c.nombre]));
+    return unidades.map((unidad) => ({ ...unidad, copropiedad: nombres.get(unidad.copropiedad_id)! }));
+  }
+
   /** Los turnos de cada día del rango, con su estado. Fechas en hora de Bogotá. */
   async consultar(usuario_id: number, rol: Rol, zona_comun_id: number, desde: string, hasta: string) {
     const dias = this.dias(desde, hasta);

@@ -108,7 +108,7 @@ src/
   - **Sin gráfico de recaudo:** el sistema no registra pagos.
   - Falta crear en el backend `GET /panel?copropiedadId=`.
 
-- Copropiedades, unidades, personas, vínculos y cartera (también «Mi estado de cuenta») ya usan la API (`CopropiedadesContext`, solo en rutas de administración). Las demás vistas siguen con `DemoProvider`: al elegir una copropiedad real en el filtro quedan vacías hasta conectarlas.
+- Copropiedades, unidades, personas, vínculos, cartera (también «Mi estado de cuenta») y reservas (administración y residente) ya usan la API (`CopropiedadesContext`, solo en rutas de administración). Las demás vistas siguen con `DemoProvider`: al elegir una copropiedad real en el filtro quedan vacías hasta conectarlas.
 
 # Pendiente por definir
 

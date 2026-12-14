@@ -74,6 +74,7 @@ Los valores fijos que usa la lógica van como enum (ej. `Rol`).
 - El registro exige `codigo_copropiedad` (`copropiedad.codigo_registro`, 8 caracteres; la administradora lo cambia con `POST /copropiedad/:id/codigo`). Deja la cuenta ligada a la copropiedad en `usuario_copropiedad`; la unidad la vincula la administradora. El código nunca se devuelve a un residente.
 - `GET /copropiedad/:id/residentes-sin-unidad` (administradora) lista quienes se registraron con el código y no tienen unidad vigente allí.
 - Saldos vigentes (última carga confirmada): `GET /copropiedad/:id/cartera` y `.../cartera/unidades/:unidadId` (administradora); `GET /mi-cartera` (residente, solo sus unidades).
+- `GET /reservas/mis-unidades` (residente): unidades a nombre de las que puede reservar, con su copropiedad.
 - `GET /auth/me` devuelve `{ user: { id, email, nombre, rol } }`, igual que el login.
 - `AuthMiddleware` protege toda la API y deja `req.user` (`userId`, `role`, `sessionId`). Una ruta pública se añade a `exclude` en `auth.module.ts`.
 - Permisos: `@Roles([Rol.ADMINISTRADOR])` en controlador o ruta; el guard es global. Sin decorador basta con estar autenticado.

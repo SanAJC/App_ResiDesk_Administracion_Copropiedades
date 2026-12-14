@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { actualizarPersona, borrarPersona, crearPersona } from "@/api/personas";
 import { Button } from "@/components/ui/button";
 import type { Persona, PersonaDatos } from "@/types/persona";
-import { BotonConfirmar } from "../BotonConfirmar";
+import { BotonConfirmar } from "@/components/common/BotonConfirmar";
 import { BuscadorPersonas } from "./BuscadorPersonas";
 import { PersonaFormulario } from "./PersonaFormulario";
 

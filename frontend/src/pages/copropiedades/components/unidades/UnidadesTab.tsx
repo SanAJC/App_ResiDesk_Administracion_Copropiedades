@@ -9,7 +9,7 @@ import { useConsulta } from "@/hooks/use-consulta";
 import { exportCSV } from "@/lib/export-csv";
 import type { Copropiedad } from "@/types/copropiedad";
 import type { Unidad, UnidadDatos } from "@/types/unidad";
-import { BotonConfirmar } from "../BotonConfirmar";
+import { BotonConfirmar } from "@/components/common/BotonConfirmar";
 import { ResidentesSinUnidad } from "./ResidentesSinUnidad";
 import { UnidadFormulario } from "./UnidadFormulario";
 import { VinculosUnidad } from "./VinculosUnidad";

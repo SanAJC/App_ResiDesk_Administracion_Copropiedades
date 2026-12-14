@@ -1,22 +1,16 @@
 import { Link } from "react-router-dom";
-import { CalendarDays, MessageSquare, ArrowUpRight, Plus } from "lucide-react";
+import { MessageSquare, ArrowUpRight, Plus } from "lucide-react";
 import { useDemo } from "@/context/DemoContext";
 import { useSesion } from "@/context/SesionContext";
 import { nombreDe } from "@/lib/sesion";
 import { Button } from "@/components/ui/button";
-import { Status } from "@/components/common/Status";
 import building from "@/assets/Build-Hero.webp";
 import { TarjetaCuenta } from "./components/TarjetaCuenta";
+import { TarjetaReserva } from "./components/TarjetaReserva";
 
 export function InicioResidentePage() {
-  const { bookings, requests } = useDemo();
+  const { requests } = useDemo();
   const { usuario } = useSesion();
-  const next = bookings.find(
-    (b) =>
-      b.property === "alameda" &&
-      b.unit === "T2-504" &&
-      !["Cancelada", "Rechazada"].includes(b.status),
-  );
   return (
     <>
       <section className="resident-welcome">
@@ -34,29 +28,7 @@ export function InicioResidentePage() {
         </div>
       </section>
       <div className="resident-home-grid">
-        <section className="resident-overview">
-          <div className="resident-section-heading">
-            <CalendarDays />
-            <h2>Tu próxima reserva</h2>
-          </div>
-          {next ? (
-            <>
-              <Status>{next.status}</Status>
-              <h3>{next.zone}</h3>
-              <p>
-                {next.date.split("-").reverse().join("/")} · {next.time}
-              </p>
-              <Button variant="link" asChild>
-                <Link to="/residente/reservas">
-                  Ver mis reservas
-                  <ArrowUpRight />
-                </Link>
-              </Button>
-            </>
-          ) : (
-            <p>Aún no tienes reservas activas.</p>
-          )}
-        </section>
+        <TarjetaReserva />
         <TarjetaCuenta />
       </div>
       <section className="resident-contact">

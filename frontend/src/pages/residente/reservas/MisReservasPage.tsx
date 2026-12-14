@@ -1,15 +1,21 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarDays, Plus } from "lucide-react";
-import { useDemo } from "@/context/DemoContext";
-import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import { cancelarReserva, misReservas } from "@/api/reservas";
+import { BotonConfirmar } from "@/components/common/BotonConfirmar";
+import { Paginacion } from "@/components/common/Paginacion";
 import { Status } from "@/components/common/Status";
-import { Modal } from "@/components/common/Modal";
+import { Button } from "@/components/ui/button";
+import { useConsulta } from "@/hooks/use-consulta";
+import { turnoDe } from "@/lib/fecha";
+import { ESTADOS_RESERVA, sePuedeCancelar } from "@/lib/reserva";
 
 export function MisReservasPage() {
-  const { bookings, setBookings } = useDemo();
-  const [cancel, setCancel] = useState<string | null>(null);
-  const mine = bookings.filter((b) => b.property === "alameda" && b.unit === "T2-504");
+  const [pagina, setPagina] = useState(1);
+  const pedir = useCallback((signal: AbortSignal) => misReservas({ pagina }, signal), [pagina]);
+  const { datos, error, recargar } = useConsulta(pedir);
+
   return (
     <>
       <div className="resident-page-heading">
@@ -21,43 +27,43 @@ export function MisReservasPage() {
           </Link>
         </Button>
       </div>
+      {error && <p className="empty-state">{error}</p>}
+      {!datos && !error && <p className="empty-state">Cargando…</p>}
       <div className="resident-list">
-        {mine.map((b) => (
-          <article className="resident-list-item" key={b.id}>
+        {datos?.reservas.map((r) => (
+          <article className="resident-list-item" key={r.id}>
             <span className="resident-list-icon">
               <CalendarDays />
             </span>
             <div>
-              <h2>{b.zone}</h2>
-              <p>
-                {b.date.split("-").reverse().join("/")} · {b.time}
-              </p>
-              <small>{b.id}</small>
+              <h2>{r.zona_comun.nombre}</h2>
+              <p>{turnoDe(r)}</p>
+              <small>Unidad {r.unidad.codigo}</small>
             </div>
-            <Status>{b.status}</Status>
-            {!["Cancelada", "Rechazada"].includes(b.status) && (
-              <Button variant="ghost" onClick={() => setCancel(b.id)}>
-                Cancelar
-              </Button>
+            <Status>{ESTADOS_RESERVA[r.estado]}</Status>
+            {sePuedeCancelar(r) && (
+              <BotonConfirmar
+                texto="Cancelar"
+                confirmacion="Sí, cancelar reserva"
+                onConfirmar={async () => {
+                  await cancelarReserva(r.id);
+                  toast.success("Reserva cancelada");
+                  recargar();
+                }}
+              />
             )}
           </article>
         ))}
       </div>
-      {!mine.length && <p className="empty-state">Aún no tienes reservas.</p>}
-      <Modal title="¿Cancelar esta reserva?" open={!!cancel} onClose={() => setCancel(null)}>
-        <p>El turno volverá a estar disponible en esta demostración.</p>
-        <Button
-          variant="destructive"
-          onClick={() => {
-            setBookings((prev) =>
-              prev.map((b) => (b.id === cancel ? { ...b, status: "Cancelada" } : b)),
-            );
-            setCancel(null);
-          }}
-        >
-          Sí, cancelar reserva
-        </Button>
-      </Modal>
+      {datos && !datos.reservas.length && <p className="empty-state">Aún no tienes reservas.</p>}
+      {datos && (
+        <Paginacion
+          pagina={datos.pagina}
+          total={datos.total}
+          porPagina={datos.por_pagina}
+          onPagina={setPagina}
+        />
+      )}
     </>
   );
 }
