@@ -15,5 +15,7 @@ export const OPCIONES_CARGA = {
     detectContentType: (bytes) => (esZip(bytes) ? XLSX_TIPO : undefined),
     key: () => `${randomUUID()}.xlsx`,
   }),
+  // Sin esto el nombre del archivo se lee como latin1 y se dañan las tildes
+  defParamCharset: 'utf8',
   limits: { fileSize: MAX_ARCHIVO, files: 1 },
 };
