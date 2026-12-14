@@ -1,79 +1,103 @@
-import { Mail, FileText } from "lucide-react";
+import { useCallback, useState } from "react";
+import { Mail, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { useDemo } from "@/context/DemoContext";
+import { borrarRegla, crearRegla, editarRegla, listarReglas } from "@/api/recordatorios";
+import { BotonConfirmar } from "@/components/common/BotonConfirmar";
+import { Modal } from "@/components/common/Modal";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Field } from "@/components/common/Field";
-import { SectionHeader } from "@/components/common/SectionHeader";
+import { useConsulta } from "@/hooks/use-consulta";
+import { rangoMora } from "@/lib/recordatorio";
+import type { Regla } from "@/types/recordatorio";
+import { ReglaFormulario } from "./ReglaFormulario";
 
-export function Programacion() {
-  const { communities } = useDemo();
+export function Programacion({ copropiedadId }: { copropiedadId: number }) {
+  const pedir = useCallback(
+    (signal: AbortSignal) => listarReglas(copropiedadId, signal),
+    [copropiedadId],
+  );
+  const { datos, error, recargar } = useConsulta(pedir);
+  // null: cerrado; "nueva": sin regla todavía
+  const [editando, setEditando] = useState<Regla | "nueva" | null>(null);
+
+  const activar = async (regla: Regla, activa: boolean) => {
+    try {
+      await editarRegla(copropiedadId, regla.id, { activa });
+      toast.success(activa ? "Regla activada" : "Regla pausada");
+      recargar();
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
+
   return (
-    <div className="dashboard-columns">
-      <section className="section-surface">
-        <SectionHeader title="Calendario de recordatorios" />
-        {[
-          "Antes del vencimiento",
-          "El día del vencimiento",
-          "30 días de mora",
-          "60 días de mora",
-          "90 días de mora",
-        ].map((s, i) => (
-          <div className="schedule-row" key={s}>
-            <div className="activity-icon bg-panel">
-              <Mail />
-            </div>
-            <div className="flex-1">
-              <strong className="text-sm">{s}</strong>
-              <p className="text-xs text-muted-foreground">
-                {i === 0 ? "3 días antes" : "09:00 · correo electrónico"}
-              </p>
-            </div>
-            <Switch aria-label={`Activar ${s}`} defaultChecked={i < 3} />
-          </div>
-        ))}
-        <Button
-          className="mt-5"
-          onClick={() => toast.success("Programación revisada; no se activaron envíos reales.")}
-        >
-          Revisar programación
+    <section className="section-surface">
+      <div className="toolbar flex-wrap">
+        <h2>Reglas de envío mensual</h2>
+        <Button variant="outline" onClick={() => setEditando("nueva")}>
+          <Plus />
+          Nueva regla
         </Button>
-      </section>
-      <section className="section-surface">
-        <SectionHeader title="Horario y frecuencia" />
-        <Field label="Copropiedad">
-          <select className="form-select">
-            {communities.map((p) => (
-              <option key={p.id}>{p.name}</option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Días de envío">
-          <select className="form-select">
-            <option>Lunes a viernes</option>
-            <option>Lunes a sábado</option>
-          </select>
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Desde">
-            <Input type="time" defaultValue="09:00" />
-          </Field>
-          <Field label="Hasta">
-            <Input type="time" defaultValue="17:00" />
-          </Field>
+      </div>
+      <p className="notice">
+        De lunes a viernes de 7:00 a 19:00 y sábados de 8:00 a 15:00; nunca domingos ni festivos.
+        Máximo un correo por persona al día. No se envía con una cartera de más de 35 días.
+      </p>
+      {error && <p className="empty-state">{error}</p>}
+      {!datos && !error && <p className="empty-state">Cargando…</p>}
+      {datos && !datos.length && <p className="empty-state">Todavía no hay reglas.</p>}
+      {datos?.map((r) => (
+        <div className="schedule-row flex-wrap" key={r.id}>
+          <div className="activity-icon bg-panel">
+            <Mail />
+          </div>
+          <div className="flex-1">
+            <strong className="text-sm">{r.nombre}</strong>
+            <p className="text-xs text-muted-foreground">
+              Día {r.dia_envio_mes} de cada mes a las {r.hora_envio} ·{" "}
+              {rangoMora(r.dias_mora_desde, r.dias_mora_hasta)}
+            </p>
+          </div>
+          <Switch
+            aria-label={`Activar ${r.nombre}`}
+            checked={r.activa}
+            onCheckedChange={(activa) => activar(r, activa)}
+          />
+          <Button variant="ghost" size="sm" onClick={() => setEditando(r)}>
+            Editar
+          </Button>
+          <BotonConfirmar
+            texto="Borrar"
+            onConfirmar={async () => {
+              await borrarRegla(copropiedadId, r.id);
+              toast.success("Regla borrada");
+              recargar();
+            }}
+          />
         </div>
-        <Field label="Frecuencia máxima por propietario">
-          <select className="form-select">
-            <option>1 correo por semana</option>
-            <option>1 correo por mes</option>
-          </select>
-        </Field>
-        <p className="notice">
-          <FileText className="size-4 shrink-0" />
-          Parámetros de ejemplo sujetos a revisión legal: Ley 1581 de 2012 y Ley 2300 de 2023.
-        </p>
-      </section>
-    </div>
+      ))}
+      {editando && (
+        <Modal
+          title={editando === "nueva" ? "Nueva regla" : "Editar regla"}
+          description="Se repite cada mes mientras esté activa"
+          open
+          onClose={() => setEditando(null)}
+        >
+          <ReglaFormulario
+            inicial={editando === "nueva" ? undefined : editando}
+            onGuardar={async (cambios) => {
+              if (editando === "nueva") {
+                await crearRegla(copropiedadId, { ...cambios, activa: true });
+              } else {
+                await editarRegla(copropiedadId, editando.id, cambios);
+              }
+              toast.success("Regla guardada");
+              setEditando(null);
+              recargar();
+            }}
+          />
+        </Modal>
+      )}
+    </section>
   );
 }

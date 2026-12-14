@@ -1,36 +1,51 @@
-import { toast } from "sonner";
-import { useDemo } from "@/context/DemoContext";
-import { Button } from "@/components/ui/button";
-import { Field } from "@/components/common/Field";
+import { useState } from "react";
 import { Modal } from "@/components/common/Modal";
+import { Button } from "@/components/ui/button";
+import type { ResultadoEnvio } from "@/types/recordatorio";
+import { EnvioFormulario } from "./EnvioFormulario";
 
-export function EnvioManualModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { communities } = useDemo();
+type Props = {
+  copropiedadId: number;
+  onClose: () => void;
+  onEnviado: () => void;
+};
+
+export function EnvioManualModal({ copropiedadId, onClose, onEnviado }: Props) {
+  const [resultado, setResultado] = useState<ResultadoEnvio | null>(null);
+
   return (
-    <Modal title="Preparar envío manual" open={open} onClose={onClose}>
-      <Field label="Copropiedad">
-        <select className="form-select">
-          {communities.map((p) => (
-            <option key={p.id}>{p.name}</option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Destinatarios">
-        <select className="form-select">
-          <option>Todos los propietarios en mora</option>
-          <option>Torre 1</option>
-          <option>Torre 2</option>
-        </select>
-      </Field>
-      <p className="notice">Esta vista no envía correos ni ejecuta cobros.</p>
-      <Button
-        onClick={() => {
-          onClose();
-          toast.info("Grupo revisado. El servicio de correo aún no está conectado.");
-        }}
-      >
-        Revisar grupo
-      </Button>
+    <Modal
+      title="Envío manual"
+      description="Recordatorio de pago por correo"
+      open
+      onClose={onClose}
+    >
+      {!resultado ? (
+        <EnvioFormulario
+          copropiedadId={copropiedadId}
+          onEnviado={(r) => {
+            setResultado(r);
+            onEnviado();
+          }}
+        />
+      ) : (
+        <>
+          <p className="text-sm">
+            <strong>{resultado.destinatarios}</strong>{" "}
+            {resultado.destinatarios === 1 ? "correo quedó" : "correos quedaron"} en cola. Se envía
+            en los próximos minutos, o el siguiente día y hora permitidos.
+          </p>
+          {!!resultado.sin_correo.length && (
+            <p className="notice">Propietario sin correo en: {resultado.sin_correo.join(", ")}.</p>
+          )}
+          {!!resultado.sin_propietario.length && (
+            <p className="notice">
+              Sin propietario principal en: {resultado.sin_propietario.join(", ")}.
+            </p>
+          )}
+          <Button onClick={onClose}>Listo</Button>
+        </>
+      )}
     </Modal>
   );
 }
