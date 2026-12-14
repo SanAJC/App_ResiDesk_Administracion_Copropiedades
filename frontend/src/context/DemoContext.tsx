@@ -6,7 +6,7 @@ function useDemoState() {
   const [property, setProperty] = useState("all");
   const [communities, setCommunities] = useState(properties);
   const [bookings, setBookings] = useState(initialBookings);
-  const [requests, setRequests] = useState(initialRequests);
+  const [requests] = useState(initialRequests);
   return {
     property,
     setProperty,
@@ -15,7 +15,6 @@ function useDemoState() {
     bookings,
     setBookings,
     requests,
-    setRequests,
   };
 }
 const DemoContext = createContext<ReturnType<typeof useDemoState> | null>(null);

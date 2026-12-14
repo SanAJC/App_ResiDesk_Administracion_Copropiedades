@@ -14,3 +14,6 @@ export const listarTiposUnidad = (signal?: AbortSignal) =>
 
 export const listarTiposVinculo = (signal?: AbortSignal) =>
   api<Opcion[]>("/catalogos/tipo-vinculo", { signal });
+
+export const listarCategoriasSolicitud = (signal?: AbortSignal) =>
+  api<Opcion[]>("/catalogos/categoria-solicitud", { signal });

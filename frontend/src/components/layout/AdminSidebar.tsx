@@ -11,9 +11,11 @@ import { nav } from "./admin-nav";
 import { useSesion } from "@/context/SesionContext";
 import { iniciales, nombreDe } from "@/lib/sesion";
 import { useCerrarSesion } from "@/hooks/use-cerrar-sesion";
+import { usePendientes } from "@/hooks/use-pendientes";
 
 export function AdminSidebar({ onCollapse }: { onCollapse: () => void }) {
-  const { property, setProperty, requests } = useDemo();
+  const { property, setProperty } = useDemo();
+  const pendientes = usePendientes(Number(property) || undefined);
   const { copropiedades } = useCopropiedades();
   const [search, setSearch] = useState("");
   const pathname = useLocation().pathname;
@@ -96,9 +98,9 @@ export function AdminSidebar({ onCollapse }: { onCollapse: () => void }) {
               <Link to={to} aria-current={pathname === to ? "page" : undefined}>
                 <Icon />
                 {label}
-                {to === "/solicitudes" && (
+                {to === "/solicitudes" && pendientes > 0 && (
                   <span className="nav-counter">
-                    {requests.filter((r) => r.status !== "Cerrada").length}
+                    {pendientes}
                   </span>
                 )}
               </Link>
