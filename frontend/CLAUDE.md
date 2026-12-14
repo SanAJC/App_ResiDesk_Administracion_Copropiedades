@@ -96,7 +96,7 @@ src/
 - App instalable: `public/manifest.webmanifest` (empieza en `/acceso`) e íconos en `public/icons/` (provisionales hasta tener el logo en alta resolución). Sin service worker todavía.
 - Recordatorios: plantilla única y fija, sin CRUD de plantillas.
 - Solicitudes: sin WhatsApp, sin plazos; la administradora marca como vista, responde una vez y cierra. El informe mensual llega en JSON y el front arma el PDF con la impresión del navegador (sin librería).
-- Asambleas: incluyen vista del residente y confirmación de asistencia por unidad.
+- Asambleas: incluyen vista del residente y confirmación de asistencia por unidad. La anticipación de 15 días de una ordinaria es solo advertencia.
 - Notificaciones push (solo asambleas): el backend está listo. Falta en el front la PWA, el service worker, el botón para activarlas y borrar la suscripción al cerrar sesión.
 - Panel general, filtrable por copropiedad:
   - Copropiedades activas y unidades; % de unidades con residente con cuenta.
@@ -108,7 +108,7 @@ src/
   - **Sin gráfico de recaudo:** el sistema no registra pagos.
   - Falta crear en el backend `GET /panel?copropiedadId=`.
 
-- Copropiedades, unidades, personas, vínculos, cartera (también «Mi estado de cuenta») y reservas y solicitudes (administración y residente) ya usan la API (`CopropiedadesContext`, solo en rutas de administración). Las demás vistas siguen con `DemoProvider`: al elegir una copropiedad real en el filtro quedan vacías hasta conectarlas.
+- Copropiedades, unidades, personas, vínculos, cartera (también «Mi estado de cuenta») y reservas, solicitudes y asambleas (administración y residente) ya usan la API (`CopropiedadesContext`, solo en rutas de administración). Las demás vistas siguen con `DemoProvider`: al elegir una copropiedad real en el filtro quedan vacías hasta conectarlas.
 
 # Pendiente por definir
 

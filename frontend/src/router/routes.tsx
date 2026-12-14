@@ -39,6 +39,11 @@ const MisSolicitudesPage = lazy(() =>
     default: m.MisSolicitudesPage,
   })),
 );
+const AsambleasResidentePage = lazy(() =>
+  import("@/pages/residente/asambleas/AsambleasResidentePage").then((m) => ({
+    default: m.AsambleasResidentePage,
+  })),
+);
 const MiCuentaPage = lazy(() =>
   import("@/pages/residente/cuenta/MiCuentaPage").then((m) => ({ default: m.MiCuentaPage })),
 );
@@ -93,7 +98,7 @@ export const adminRoutes: AppRoute[] = [
     path: "/asambleas",
     element: <AsambleasPage />,
     title: "Asambleas",
-    description: "Prepara convocatorias y revisa el seguimiento de las asambleas.",
+    description: "Convoca asambleas, comparte documentos y revisa la asistencia.",
   },
 ];
 
@@ -121,6 +126,12 @@ export const residentRoutes: AppRoute[] = [
     element: <MisSolicitudesPage />,
     title: "Mis solicitudes",
     description: "Comunícate con tu administración y consulta tus solicitudes en ResiDesk.",
+  },
+  {
+    path: "/residente/asambleas",
+    element: <AsambleasResidentePage />,
+    title: "Asambleas",
+    description: "Consulta las asambleas de tu comunidad y confirma tu asistencia en ResiDesk.",
   },
   {
     path: "/residente/cuenta",

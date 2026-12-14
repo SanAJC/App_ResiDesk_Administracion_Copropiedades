@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Wallet, CalendarDays, MessageSquare, LogOut, Home } from "lucide-react";
+import { Wallet, CalendarDays, MessageSquare, LogOut, Home, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import logo from "@/assets/app-logo.png";
 import { useSesion } from "@/context/SesionContext";
@@ -11,6 +11,7 @@ const navigation = [
   { to: "/residente", label: "Inicio", icon: Home },
   { to: "/residente/reservas", label: "Mis reservas", icon: CalendarDays },
   { to: "/residente/solicitudes", label: "Mis solicitudes", icon: MessageSquare },
+  { to: "/residente/asambleas", label: "Asambleas", icon: Users },
   { to: "/residente/cuenta", label: "Mi cuenta", icon: Wallet },
 ] as const;
 

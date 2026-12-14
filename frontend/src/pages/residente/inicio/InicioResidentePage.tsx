@@ -4,6 +4,7 @@ import { useSesion } from "@/context/SesionContext";
 import { nombreDe } from "@/lib/sesion";
 import { Button } from "@/components/ui/button";
 import building from "@/assets/Build-Hero.webp";
+import { TarjetaAsamblea } from "./components/TarjetaAsamblea";
 import { TarjetaCuenta } from "./components/TarjetaCuenta";
 import { TarjetaReserva } from "./components/TarjetaReserva";
 import { TarjetaSolicitudes } from "./components/TarjetaSolicitudes";
@@ -30,6 +31,7 @@ export function InicioResidentePage() {
         <TarjetaReserva />
         <TarjetaCuenta />
       </div>
+      <TarjetaAsamblea />
       <TarjetaSolicitudes />
     </>
   );

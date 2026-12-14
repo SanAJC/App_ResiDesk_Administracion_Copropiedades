@@ -15,3 +15,7 @@ export const horaDe = (iso: string) =>
 
 export const turnoDe = ({ inicio, fin }: { inicio: string; fin: string }) =>
   `${diaDe(inicio)} · ${horaDe(inicio)} – ${horaDe(fin)}`;
+
+/** Instante en hora de Bogotá como lo usa un campo datetime-local: AAAA-MM-DDTHH:MM. */
+export const paraCampo = (instante = new Date().toISOString()) =>
+  `${new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date(instante))}T${horaDe(instante)}`;
