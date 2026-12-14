@@ -1,6 +1,4 @@
-export function KpiRing({ index }: { index: number }) {
-  const values = [76, 38, 64, 52];
-  const percentage = values[index % values.length] ?? 50;
+export function KpiRing({ index, porcentaje }: { index: number; porcentaje: number }) {
   return (
     <div className={`kpi-ring kpi-ring-${index % 4}`} aria-hidden="true">
       <svg viewBox="0 0 52 52">
@@ -11,10 +9,10 @@ export function KpiRing({ index }: { index: number }) {
           cy="26"
           r="22"
           pathLength="100"
-          strokeDasharray={`${percentage} 100`}
+          strokeDasharray={`${porcentaje} 100`}
         />
       </svg>
-      <span>{percentage}%</span>
+      <span>{porcentaje}%</span>
     </div>
   );
 }

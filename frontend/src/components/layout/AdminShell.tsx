@@ -14,7 +14,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <main className={`page-content ${dashboard ? "dashboard-content" : ""}`}>{children}</main>
         <footer className="app-footer">
           <span>ResiDesk © 2026</span>
-          <span>Datos de ejemplo · No se envían correos</span>
         </footer>
       </div>
     </div>

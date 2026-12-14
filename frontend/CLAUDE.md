@@ -4,7 +4,7 @@
 
 @AGENTS.md
 
-Si AGENTS.md y este archivo se contradicen, manda este archivo. En particular, los datos de demostración (`DemoProvider`) se van reemplazando por la API real.
+Si AGENTS.md y este archivo se contradicen, manda este archivo. En particular, ya no se usan datos de demostración: todo sale de la API real.
 
 # Forma de trabajo
 
@@ -106,9 +106,9 @@ src/
   - Gráficos: evolución de cartera (solo meses con carga) y cartera por tramos de mora (1–30, 31–60, 61–90, más de 90).
   - Tabla de próximas reservas y tarjeta de la próxima asamblea con confirmaciones.
   - **Sin gráfico de recaudo:** el sistema no registra pagos.
-  - Falta crear en el backend `GET /panel?copropiedadId=`.
+  - Sale de `GET /panel?copropiedadId=`.
 
-- Copropiedades, unidades, personas, vínculos, cartera (también «Mi estado de cuenta») y reservas, solicitudes, asambleas (administración y residente) y recordatorios ya usan la API (`CopropiedadesContext`, solo en rutas de administración). Las demás vistas siguen con `DemoProvider`: al elegir una copropiedad real en el filtro quedan vacías hasta conectarlas.
+- Copropiedades, unidades, personas, vínculos, cartera (también «Mi estado de cuenta») y reservas, solicitudes, asambleas (administración y residente), recordatorios y panel general ya usan la API (`CopropiedadesContext`, solo en rutas de administración). `DemoProvider` ya no tiene datos de ejemplo: solo guarda la copropiedad elegida en el filtro.
 
 # Pendiente por definir
 

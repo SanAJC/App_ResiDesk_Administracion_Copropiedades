@@ -15,6 +15,7 @@ import { RecordatoriosModule } from './modules/recordatorios/recordatorios.modul
 import { SolicitudesModule } from './modules/solicitudes/solicitudes.module.js';
 import { AsambleasModule } from './modules/asambleas/asambleas.module.js';
 import { NotificacionesModule } from './modules/notificaciones/notificaciones.module.js';
+import { PanelModule } from './modules/panel/panel.module.js';
 
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -43,6 +44,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     SolicitudesModule,
     AsambleasModule,
     NotificacionesModule,
+    PanelModule,
   ],
 })
 export class AppModule {}

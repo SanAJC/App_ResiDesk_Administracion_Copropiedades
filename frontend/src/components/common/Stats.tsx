@@ -4,11 +4,18 @@ import { KpiRing } from "@/components/common/KpiRing";
 export function Stats({
   items,
 }: {
-  items: { label: string; value: string; note: string; icon: typeof Building2 }[];
+  items: {
+    label: string;
+    value: string;
+    note: string;
+    icon: typeof Building2;
+    /** El círculo solo se muestra si hay un porcentaje real. */
+    porcentaje?: number | null;
+  }[];
 }) {
   return (
     <div className="stats-grid">
-      {items.map(({ label, value, note, icon: Icon }, index) => (
+      {items.map(({ label, value, note, icon: Icon, porcentaje }, index) => (
         <article className="stat-item" key={label}>
           <div className="kpi-heading">
             <span>{label}</span>
@@ -19,7 +26,7 @@ export function Stats({
               <strong>{value}</strong>
               <p>{note}</p>
             </div>
-            <KpiRing index={index} />
+            {porcentaje != null && <KpiRing index={index} porcentaje={porcentaje} />}
           </div>
         </article>
       ))}

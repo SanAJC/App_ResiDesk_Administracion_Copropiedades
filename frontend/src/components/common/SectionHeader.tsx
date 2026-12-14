@@ -9,7 +9,7 @@ export function SectionHeader({
 }: {
   title: string;
   link?: string;
-  to?: "/panel" | "/copropiedades" | "/reservas" | "/solicitudes" | "/cartera";
+  to?: "/panel" | "/copropiedades" | "/reservas" | "/solicitudes" | "/cartera" | "/asambleas";
 }) {
   return (
     <div className="section-header">

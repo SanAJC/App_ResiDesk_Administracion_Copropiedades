@@ -180,6 +180,11 @@ Implementado con Resend (SDK `resend`, `src/mail/`). Variables de entorno, que p
 - Reglas: la fecha debe ser futura (hora de Bogotá); presencial pide lugar, virtual enlace y mixta ambos.
 - Residente (`/asambleas`): ve las de las copropiedades donde tiene unidad vinculada, con orden del día y documentos, y confirma asistencia por unidad (`PUT /asambleas/:id/asistencia`, una respuesta por unidad que puede cambiar hasta que la asamblea pase).
 
+## Panel general (`panel`)
+
+- `GET /panel?copropiedadId=` (solo administradora; sin copropiedad suma las activas): unidades y % con residente con cuenta, cartera, reservas, solicitudes y próxima asamblea.
+- En mora = unidad con saldo y al menos 1 día de mora en la cartera vigente; todo su saldo va al tramo de su mora más antigua. La evolución trae los últimos 12 meses con carga y cuántas copropiedades suma cada uno. «% cerradas» es de las solicitudes radicadas en el mes.
+
 ## Notificaciones push (`notificaciones`)
 
 - Web Push con `web-push` 4 (ESM, sin exportación por defecto: usar imports con nombre). Solo asambleas, por decisión del usuario: al crear, con cualquier cambio (incluidos documentos), al borrar una futura («cancelada») y 1 día antes. De una asamblea que ya pasó no se avisa.

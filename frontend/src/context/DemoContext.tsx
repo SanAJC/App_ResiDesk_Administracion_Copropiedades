@@ -1,21 +1,9 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { properties } from "@/lib/residesk";
-import { initialBookings, initialRequests } from "./demo-data";
 
+// Copropiedad elegida en el filtro de administración: "all" o su id
 function useDemoState() {
   const [property, setProperty] = useState("all");
-  const [communities, setCommunities] = useState(properties);
-  const [bookings, setBookings] = useState(initialBookings);
-  const [requests] = useState(initialRequests);
-  return {
-    property,
-    setProperty,
-    communities,
-    setCommunities,
-    bookings,
-    setBookings,
-    requests,
-  };
+  return { property, setProperty };
 }
 const DemoContext = createContext<ReturnType<typeof useDemoState> | null>(null);
 export function DemoProvider({ children }: { children: ReactNode }) {

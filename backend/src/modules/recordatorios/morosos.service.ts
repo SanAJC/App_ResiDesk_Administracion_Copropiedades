@@ -5,7 +5,7 @@ import { hoy } from '../persona/utils/fecha.js';
 // Con una cartera más vieja se podría cobrar a quien ya pagó
 export const CARTERA_MAX_DIAS = 35;
 
-const CARGAS_VIGENTES = ['completada', 'con_errores'];
+export const CARGAS_VIGENTES = ['completada', 'con_errores'];
 
 export type Filtros = {
   dias_mora_desde: number;

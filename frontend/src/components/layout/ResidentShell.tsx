@@ -60,9 +60,7 @@ export function ResidentShell({ children }: { children: ReactNode }) {
         ))}
       </nav>
       <main className="resident-content">{children}</main>
-      <footer className="resident-footer">
-        ResiDesk © 2026 · Comunidad de demostración · Los datos no se guardan al recargar.
-      </footer>
+      <footer className="resident-footer">ResiDesk © 2026</footer>
     </div>
   );
 }

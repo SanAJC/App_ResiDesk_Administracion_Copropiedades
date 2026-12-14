@@ -13,7 +13,7 @@ export function Modal({
   onClose,
   children,
   className = "",
-  description = "ResiDesk · Datos de demostración",
+  description = "ResiDesk",
 }: {
   title: string;
   open: boolean;

@@ -11,16 +11,19 @@ export function PropertyBanner() {
   const { property } = useDemo();
   const { copropiedades } = useCopropiedades();
   const { usuario } = useSesion();
-  const elegida = copropiedades.find((c) => String(c.id) === property) ?? copropiedades[0];
+  const elegida = copropiedades.find((c) => String(c.id) === property);
+  const activas = copropiedades.filter((c) => c.activa).length;
   return (
     <section className="property-banner original-banner">
       <img src={buildingAsset} alt="Edificio residencial con balcones amarillos" />
       <div className="banner-content">
-        <h1>{elegida?.nombre ?? "Mis copropiedades"}</h1>
+        <h1>{elegida?.nombre ?? "Todas las copropiedades"}</h1>
         <p>
           {elegida
             ? `${elegida.direccion} · ${elegida.ciudad.nombre}`
-            : "Crea tu primera copropiedad para empezar."}
+            : copropiedades.length
+              ? `${activas} ${activas === 1 ? "copropiedad activa" : "copropiedades activas"}`
+              : "Crea tu primera copropiedad para empezar."}
         </p>
         {elegida && (
           <p className="banner-unit-count">
