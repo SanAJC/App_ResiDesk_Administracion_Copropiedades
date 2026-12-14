@@ -5,13 +5,19 @@ import { EstadoEnvio } from '../../generated/prisma/enums.js';
 import { Correo, MailError, MailService, MAX_LOTE } from '../../mail/mail.service.js';
 import { aTexto } from '../persona/utils/fecha.js';
 import { EnvioService } from './envio.service.js';
-import { MorososService } from './morosos.service.js';
-import { enBogota, franjaDe, horaAMinutos } from './utils/tiempo.js';
+import { Destinatario, MorososService } from './morosos.service.js';
+import {
+  DIAS_GRACIA,
+  enBogota,
+  franjaDe,
+  horaAMinutos,
+  horaATexto,
+  ocurrencia,
+} from './utils/tiempo.js';
 import { formatearFecha, formatearValor } from './utils/formato.js';
 import { componerRecordatorio } from './utils/plantilla.js';
 
 
-const DIAS_GRACIA = 3;
 const DIAS_VIGENCIA = 7;
 const PAUSA_ENTRE_LOTES_MS = 150;
 
@@ -64,6 +70,7 @@ export class EnvioAutomaticoService {
         copropiedad_id: true,
         dia_envio_mes: true,
         hora_envio: true,
+        vigente_desde: true,
         dias_mora_desde: true,
         dias_mora_hasta: true,
         envio_lote: { where: { programado_para: { gte: tiempo.inicioMes } }, select: { id: true }, take: 1 },
@@ -73,7 +80,9 @@ export class EnvioAutomaticoService {
     for (const regla of reglas) {
       const llego =
         tiempo.dia > regla.dia_envio_mes || tiempo.minutos >= horaAMinutos(regla.hora_envio);
-      if (!llego || regla.envio_lote.length > 0) {
+      const hora = horaATexto(regla.hora_envio);
+      const atrasada = ocurrencia(tiempo.fecha, regla.dia_envio_mes, hora) < regla.vigente_desde;
+      if (!llego || atrasada || regla.envio_lote.length > 0) {
         continue;
       }
 
@@ -90,9 +99,35 @@ export class EnvioAutomaticoService {
       await this.envios.crearLote({
         copropiedad_id: regla.copropiedad_id,
         regla_recordatorio_id: regla.id,
-        destinatarios: resultado.destinatarios ?? [],
+        destinatarios: await this.sinRepetir(regla, tiempo, resultado.destinatarios ?? []),
       });
     }
+  }
+
+  // Una regla nueva o reactivada no le escribe a quien este mes ya recibió el de una anterior
+  private async sinRepetir(
+    regla: { copropiedad_id: number; vigente_desde: Date },
+    tiempo: Tiempo,
+    destinatarios: Destinatario[],
+  ) {
+    if (destinatarios.length === 0 || regla.vigente_desde <= tiempo.inicioMes) {
+      return destinatarios;
+    }
+    const anteriores = await this.prisma.envio_correo.findMany({
+      where: {
+        persona_id: { in: destinatarios.map((destinatario) => destinatario.persona_id) },
+        estado: { notIn: [EstadoEnvio.FALLIDO, EstadoEnvio.OMITIDO] },
+        // Sin usuario creador = lote de una regla, aunque ya se haya borrado
+        envio_lote: {
+          copropiedad_id: regla.copropiedad_id,
+          creado_por: null,
+          creado_en: { gte: tiempo.inicioMes, lt: regla.vigente_desde },
+        },
+      },
+      select: { persona_id: true },
+    });
+    const avisados = new Set(anteriores.map((correo) => correo.persona_id));
+    return destinatarios.filter((destinatario) => !avisados.has(destinatario.persona_id));
   }
 
   private async vencerPendientes(ahora: Date) {

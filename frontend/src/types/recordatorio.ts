@@ -11,7 +11,12 @@ export type ReglaDatos = {
   activa: boolean;
 };
 
-export type Regla = ReglaDatos & { id: number };
+export type Regla = ReglaDatos & {
+  id: number;
+  enviada_este_mes: boolean;
+  /** AAAA-MM-DD; null si está pausada. */
+  proximo_envio: string | null;
+};
 
 export type EnvioDatos = {
   dias_mora_desde: number;

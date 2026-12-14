@@ -1,9 +1,31 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service.js';
 import { CreateReglaDto, UpdateReglaDto } from './dto/regla.js';
-import { FRANJA_DESDE, FRANJA_HASTA, horaATexto } from './utils/tiempo.js';
+import {
+  DIAS_GRACIA,
+  enBogota,
+  FRANJA_DESDE,
+  FRANJA_HASTA,
+  horaATexto,
+  ocurrencia,
+} from './utils/tiempo.js';
 
-type Hora = { hora_envio: Date };
+type ReglaConEnvios = {
+  hora_envio: Date;
+  dia_envio_mes: number;
+  activa: boolean;
+  vigente_desde: Date;
+  envio_lote: { id: number }[];
+};
+
+// Para saber si la regla ya salió este mes, en la misma consulta
+const delMes = () => ({
+  envio_lote: {
+    where: { programado_para: { gte: enBogota().inicioMes } },
+    select: { id: true },
+    take: 1,
+  },
+});
 
 @Injectable()
 export class ReglaService {
@@ -23,6 +45,7 @@ export class ReglaService {
         copropiedad_id,
         ...(hora_envio && { hora_envio: this.aHora(hora_envio) }),
       },
+      include: delMes(),
     });
     return this.respuesta(regla);
   }
@@ -32,6 +55,7 @@ export class ReglaService {
     const reglas = await this.prisma.regla_recordatorio.findMany({
       where: { copropiedad_id },
       orderBy: [{ dia_envio_mes: 'asc' }, { hora_envio: 'asc' }],
+      include: delMes(),
     });
     return reglas.map((regla) => this.respuesta(regla));
   }
@@ -51,9 +75,21 @@ export class ReglaService {
       resto.dias_mora_hasta === undefined ? actual.dias_mora_hasta : resto.dias_mora_hasta,
     );
 
+    // Reactivar o cambiar el día o la hora: rige desde ahora, no se recupera nada atrasado
+    const rigeDesdeAhora =
+      (resto.activa === true && !actual.activa) ||
+      (resto.dia_envio_mes !== undefined && resto.dia_envio_mes !== actual.dia_envio_mes) ||
+      (hora_envio !== undefined && hora_envio !== horaATexto(actual.hora_envio));
+
     const regla = await this.prisma.regla_recordatorio.update({
       where: { id },
-      data: { ...resto, nombre, ...(hora_envio && { hora_envio: this.aHora(hora_envio) }) },
+      data: {
+        ...resto,
+        nombre,
+        ...(hora_envio && { hora_envio: this.aHora(hora_envio) }),
+        ...(rigeDesdeAhora && { vigente_desde: new Date() }),
+      },
+      include: delMes(),
     });
     return this.respuesta(regla);
   }
@@ -67,6 +103,7 @@ export class ReglaService {
   private async buscar(copropiedad_id: number, id: number) {
     const regla = await this.prisma.regla_recordatorio.findUnique({
       where: { id, copropiedad_id },
+      include: delMes(),
     });
     if (!regla) {
       throw new NotFoundException('Regla no encontrada');
@@ -111,7 +148,20 @@ export class ReglaService {
     return new Date(`1970-01-01T${hora}:00.000Z`);
   }
 
-  private respuesta<T extends Hora>(regla: T) {
-    return { ...regla, hora_envio: horaATexto(regla.hora_envio) };
+  private respuesta<T extends ReglaConEnvios>({ envio_lote, ...regla }: T) {
+    const hora = horaATexto(regla.hora_envio);
+    const enviada_este_mes = envio_lote.length > 0;
+    let proximo_envio: string | null = null;
+    if (regla.activa) {
+      const hoy = enBogota();
+      const esteMes = ocurrencia(hoy.fecha, regla.dia_envio_mes, hora);
+      const pendiente =
+        !enviada_este_mes &&
+        esteMes >= regla.vigente_desde &&
+        hoy.dia - regla.dia_envio_mes <= DIAS_GRACIA;
+      const cae = pendiente ? esteMes : ocurrencia(hoy.fecha, regla.dia_envio_mes, hora, 1);
+      proximo_envio = enBogota(cae).fecha;
+    }
+    return { ...regla, hora_envio: hora, enviada_este_mes, proximo_envio };
   }
 }

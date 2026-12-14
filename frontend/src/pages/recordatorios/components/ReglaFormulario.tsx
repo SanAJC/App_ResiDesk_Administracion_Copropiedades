@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { Field } from "@/components/common/Field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { fechaLarga, primerEnvio } from "@/lib/recordatorio";
 import { reglaSchema, type ReglaForm } from "@/lib/recordatorio-schema";
 import type { Regla, ReglaDatos } from "@/types/recordatorio";
 
@@ -15,6 +16,7 @@ export function ReglaFormulario({ inicial, onGuardar }: Props) {
   const {
     register,
     handleSubmit,
+    watch,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<ReglaForm>({
@@ -27,6 +29,17 @@ export function ReglaFormulario({ inicial, onGuardar }: Props) {
       hora: inicial?.hora_envio ?? "09:00",
     },
   });
+
+  const [dia, hora] = watch(["dia", "hora"]);
+  const sinCambios =
+    inicial && dia === String(inicial.dia_envio_mes) && hora === inicial.hora_envio;
+  const completa = /^([1-9]|1\d|2[0-8])$/.test(dia) && hora !== "";
+  const proximo =
+    sinCambios && inicial.proximo_envio
+      ? inicial.proximo_envio
+      : completa
+        ? primerEnvio(Number(dia), hora, inicial?.enviada_este_mes ?? false)
+        : null;
 
   const enviar = handleSubmit(async (v) => {
     try {
@@ -58,10 +71,16 @@ export function ReglaFormulario({ inicial, onGuardar }: Props) {
         {campo("dia", "Día del mes (1 a 28)")}
         {campo("hora", "Hora", "time")}
       </div>
-      <p className="notice">
-        Si ese día es hoy (o fue hace 3 días o menos) y ya pasó la hora, los correos se preparan en
-        los próximos minutos.
-      </p>
+      {proximo && (
+        <p className="notice" aria-live="polite">
+          {inicial?.activa === false
+            ? "Al activarla, el primer"
+            : sinCambios
+              ? "Próximo"
+              : "Primer"}{" "}
+          envío: {fechaLarga(proximo)}. Si cae domingo o festivo, sale el siguiente día permitido.
+        </p>
+      )}
       {errors.root && <p className="text-sm text-destructive">{errors.root.message}</p>}
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting ? "Guardando…" : "Guardar regla"}

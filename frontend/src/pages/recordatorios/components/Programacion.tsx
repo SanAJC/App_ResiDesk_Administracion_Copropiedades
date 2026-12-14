@@ -7,7 +7,7 @@ import { Modal } from "@/components/common/Modal";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useConsulta } from "@/hooks/use-consulta";
-import { rangoMora } from "@/lib/recordatorio";
+import { fechaLarga, rangoMora } from "@/lib/recordatorio";
 import type { Regla } from "@/types/recordatorio";
 import { ReglaFormulario } from "./ReglaFormulario";
 
@@ -56,6 +56,9 @@ export function Programacion({ copropiedadId }: { copropiedadId: number }) {
             <p className="text-xs text-muted-foreground">
               Día {r.dia_envio_mes} de cada mes a las {r.hora_envio} ·{" "}
               {rangoMora(r.dias_mora_desde, r.dias_mora_hasta)}
+            </p>
+            <p className="text-xs">
+              {r.proximo_envio ? `Próximo envío: ${fechaLarga(r.proximo_envio)}` : "Pausada"}
             </p>
           </div>
           <Switch

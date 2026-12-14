@@ -159,7 +159,7 @@ Implementado con Resend (SDK `resend`, `src/mail/`). Variables de entorno, que p
 
 - `RESEND_API_KEY`, `MAIL_FROM` (dirección de un dominio verificado), `RESEND_WEBHOOK_SECRET` (firma del webhook `POST /recordatorios/webhook/resend`, público).
 - `MAIL_LIMITE_DIARIO` (100) y `MAIL_LIMITE_MENSUAL` (3000): topes de recordatorios; dejarlos por debajo del plan de Resend, porque reservas y solicitudes también gastan cupo.
-- Los envíos son filas `PENDIENTE` en `envio_correo`; una tarea cada 10 minutos (`@nestjs/schedule`, hora de Bogotá) lanza las reglas del mes y envía en lotes de 100 hasta agotar el cupo. Horario de la Ley 2300 de 2023 (decisión del usuario): lunes a viernes 07:00-19:00, sábados 08:00-15:00, nada en domingos ni festivos (`utils/festivos.ts`), y máximo un recordatorio por persona al día. No se envía con cartera de más de 35 días; un pendiente de más de 7 días pasa a `OMITIDO`.
+- Los envíos son filas `PENDIENTE` en `envio_correo`; una tarea cada 10 minutos (`@nestjs/schedule`, hora de Bogotá) lanza las reglas del mes y envía en lotes de 100 hasta agotar el cupo. Horario de la Ley 2300 de 2023 (decisión del usuario): lunes a viernes 07:00-19:00, sábados 08:00-15:00, nada en domingos ni festivos (`utils/festivos.ts`), y máximo un recordatorio por persona al día. Una regla nunca envía fechas anteriores a `vigente_desde` (se pone al crear, reactivar o cambiar día u hora), y una regla nueva o reactivada no le escribe a quien ya recibió ese mes el recordatorio de otra regla (los envíos manuales no cuentan). No se envía con cartera de más de 35 días; un pendiente de más de 7 días pasa a `OMITIDO`.
 
 ## Módulo 5: Canal de solicitudes (`solicitudes`)
 

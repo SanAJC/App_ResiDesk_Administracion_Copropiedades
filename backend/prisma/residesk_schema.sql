@@ -315,6 +315,8 @@ CREATE TABLE regla_recordatorio (
     dia_envio_mes        smallint    NOT NULL,
     hora_envio           time        NOT NULL DEFAULT '09:00',
     activa               boolean     NOT NULL DEFAULT true,
+    -- Desde cuándo rige: no se envía nada programado antes (crear, reactivar o cambiar día u hora)
+    vigente_desde        timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT ck_regla_mora CHECK (dias_mora_desde >= 0 AND (dias_mora_hasta IS NULL OR dias_mora_hasta >= dias_mora_desde)),
     CONSTRAINT ck_regla_dia  CHECK (dia_envio_mes BETWEEN 1 AND 28),
     -- Franja permitida para mensajes de cobro; validar parámetros con asesoría legal (Ley 2300 de 2023)

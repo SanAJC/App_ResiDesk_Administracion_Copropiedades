@@ -48,3 +48,13 @@ export function horaAMinutos(hora: Date) {
 export function horaATexto(hora: Date) {
   return hora.toISOString().slice(11, 16);
 }
+
+// Si el servidor estaba apagado el día que tocaba, la regla aún sale estos días después
+export const DIAS_GRACIA = 3;
+
+/** Cuándo cae una regla en el mes de `fecha` (AAAA-MM-DD), o `meses` después. */
+export function ocurrencia(fecha: string, dia: number, hora: string, meses = 0) {
+  const [anio, mes] = fecha.split('-').map(Number);
+  const cae = new Date(Date.UTC(anio, mes - 1 + meses, dia)).toISOString().slice(0, 10);
+  return new Date(`${cae}T${hora}:00-05:00`);
+}

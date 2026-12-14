@@ -14,7 +14,7 @@ const resumir = (estados: ConteoEnvios) =>
   Object.entries(estados)
     .filter(([, total]) => total > 0)
     .map(([estado, total]) => `${ESTADOS_ENVIO[estado as EstadoEnvio]} ${total}`)
-    .join(" · ") || "Sin morosos";
+    .join(" · ") || "Sin destinatarios";
 
 export function RegistroEnvios({ copropiedadId }: { copropiedadId: number }) {
   const [pagina, setPagina] = useState(1);
