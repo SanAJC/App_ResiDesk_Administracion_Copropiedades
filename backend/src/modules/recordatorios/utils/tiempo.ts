@@ -1,6 +1,18 @@
+import { festivos } from './festivos.js';
+
 // Colombia no tiene horario de verano: siempre UTC-5
 export const FRANJA_DESDE = 7 * 60;
 export const FRANJA_HASTA = 19 * 60;
+
+/** En qué minutos del día se puede cobrar (Ley 2300 de 2023); null si ese día no se puede. */
+export function franjaDe(fecha: string) {
+  const dia = new Date(`${fecha}T00:00:00Z`).getUTCDay();
+  if (dia === 0 || festivos(Number(fecha.slice(0, 4))).has(fecha)) {
+    return null;
+  }
+  // Sábado de 08:00 a 15:00
+  return dia === 6 ? { desde: 8 * 60, hasta: 15 * 60 } : { desde: FRANJA_DESDE, hasta: FRANJA_HASTA };
+}
 
 /** Fecha y hora actuales en Colombia, con el inicio del día y del mes. */
 export function enBogota(ahora = new Date()) {

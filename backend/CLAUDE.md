@@ -152,14 +152,14 @@ Implementado (`src/modules/reservas`): zonas, horarios, bloqueos, disponibilidad
 - Programación configurable: antes del vencimiento, al vencer y por tramos de mora (30, 60, 90 días).
 - Envío manual a un grupo (ej. todos los morosos de una torre).
 - Registro de cada envío: entregado, rebotado, abierto.
-- Envíos solo en horarios y frecuencias permitidos para cobros (Ley 2300 de 2023; parámetros por validar con un abogado).
+- Envíos solo en horarios y frecuencias permitidos para cobros (Ley 2300 de 2023; por validar con un abogado si aplica a cuotas de administración).
 - Envío por API (Resend o SendGrid). No usar SMTP: el plan Hobby de Railway no lo permite.
 
 Implementado con Resend (SDK `resend`, `src/mail/`). Variables de entorno, que pone el usuario en `.env` (nunca escribirlas yo):
 
 - `RESEND_API_KEY`, `MAIL_FROM` (dirección de un dominio verificado), `RESEND_WEBHOOK_SECRET` (firma del webhook `POST /recordatorios/webhook/resend`, público).
 - `MAIL_LIMITE_DIARIO` (100) y `MAIL_LIMITE_MENSUAL` (3000): topes de recordatorios; dejarlos por debajo del plan de Resend, porque reservas y solicitudes también gastan cupo.
-- Los envíos son filas `PENDIENTE` en `envio_correo`; una tarea cada 10 minutos (`@nestjs/schedule`, hora de Bogotá, franja 07:00-19:00) lanza las reglas del mes y envía en lotes de 100 hasta agotar el cupo. No se envía con cartera de más de 35 días; un pendiente de más de 7 días pasa a `OMITIDO`.
+- Los envíos son filas `PENDIENTE` en `envio_correo`; una tarea cada 10 minutos (`@nestjs/schedule`, hora de Bogotá) lanza las reglas del mes y envía en lotes de 100 hasta agotar el cupo. Horario de la Ley 2300 de 2023 (decisión del usuario): lunes a viernes 07:00-19:00, sábados 08:00-15:00, nada en domingos ni festivos (`utils/festivos.ts`), y máximo un recordatorio por persona al día. No se envía con cartera de más de 35 días; un pendiente de más de 7 días pasa a `OMITIDO`.
 
 ## Módulo 5: Canal de solicitudes (`solicitudes`)
 

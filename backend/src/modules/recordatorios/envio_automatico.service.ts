@@ -6,7 +6,7 @@ import { Correo, MailError, MailService, MAX_LOTE } from '../../mail/mail.servic
 import { aTexto } from '../persona/utils/fecha.js';
 import { EnvioService } from './envio.service.js';
 import { MorososService } from './morosos.service.js';
-import { enBogota, FRANJA_DESDE, FRANJA_HASTA, horaAMinutos } from './utils/tiempo.js';
+import { enBogota, franjaDe, horaAMinutos } from './utils/tiempo.js';
 import { formatearFecha, formatearValor } from './utils/formato.js';
 import { componerRecordatorio } from './utils/plantilla.js';
 
@@ -40,7 +40,8 @@ export class EnvioAutomaticoService {
       const tiempo = enBogota(ahora);
       await this.lanzarReglas(tiempo);
       await this.vencerPendientes(ahora);
-      if (tiempo.minutos >= FRANJA_DESDE && tiempo.minutos <= FRANJA_HASTA) {
+      const franja = franjaDe(tiempo.fecha);
+      if (franja && tiempo.minutos >= franja.desde && tiempo.minutos <= franja.hasta) {
         await this.enviarPendientes(tiempo);
       }
     } catch (error) {
@@ -110,6 +111,8 @@ export class EnvioAutomaticoService {
     ]);
     let cupo = Math.min(diario - hoy, mensual - mes);
 
+    // Un recordatorio por persona al día: los demás esperan al siguiente día hábil
+    const escritas = new Set<number>();
     // El id sirve de cursor: lo que se salta (cartera vieja) no se vuelve a leer en este ciclo
     let despuesDe = 0n;
     while (cupo > 0) {
@@ -117,6 +120,7 @@ export class EnvioAutomaticoService {
         where: {
           estado: EstadoEnvio.PENDIENTE,
           id: { gt: despuesDe },
+          persona: { envio_correo: { none: { enviado_en: { gte: tiempo.inicioDia } } } },
         },
         orderBy: { id: 'asc' },
         take: cupo,
@@ -151,7 +155,7 @@ export class EnvioAutomaticoService {
       const listos: { id: bigint; correo: Correo }[] = [];
       for (const pendiente of pendientes) {
         const { copropiedad_id, copropiedad } = pendiente.envio_lote;
-        if (desactualizadas.has(copropiedad_id)) {
+        if (desactualizadas.has(copropiedad_id) || escritas.has(pendiente.persona_id)) {
           continue;
         }
         const debe = deuda.get(`${copropiedad_id}:${pendiente.persona_id}`);
@@ -166,6 +170,7 @@ export class EnvioAutomaticoService {
           valor: formatearValor(debe.total),
           fecha_corte: formatearFecha(aTexto(debe.fecha_corte)),
         });
+        escritas.add(pendiente.persona_id);
         listos.push({
           id: pendiente.id,
           correo: {
