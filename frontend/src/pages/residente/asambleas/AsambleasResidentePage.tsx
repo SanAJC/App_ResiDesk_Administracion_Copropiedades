@@ -8,6 +8,7 @@ import { useConsulta } from "@/hooks/use-consulta";
 import { nombreAsamblea, yaPaso } from "@/lib/asamblea";
 import { diaDe, horaDe } from "@/lib/fecha";
 import type { MiAsamblea } from "@/types/asamblea";
+import { AvisosCelular } from "./components/AvisosCelular";
 import { DetalleMiAsambleaModal } from "./components/DetalleMiAsambleaModal";
 
 export function AsambleasResidentePage() {
@@ -26,6 +27,7 @@ export function AsambleasResidentePage() {
       <div className="resident-page-heading">
         <h1>Asambleas</h1>
       </div>
+      <AvisosCelular />
       {error && <p className="empty-state">{error}</p>}
       {!datos && !error && <p className="empty-state">Cargando…</p>}
       <div className="resident-list">

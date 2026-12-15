@@ -93,11 +93,11 @@ src/
 
 # Decisiones del producto
 
-- App instalable: `public/manifest.webmanifest` (empieza en `/acceso`) e íconos en `public/icons/` (provisionales hasta tener el logo en alta resolución). Sin service worker todavía.
+- App instalable: `public/manifest.webmanifest` (empieza en `/acceso`) e íconos en `public/icons/` (provisionales hasta tener el logo en alta resolución). El service worker (`public/sw.js`, a mano, sin `vite-plugin-pwa`) solo muestra avisos: sin caché ni uso sin internet.
 - Recordatorios: plantilla única y fija, sin CRUD de plantillas.
 - Solicitudes: sin WhatsApp, sin plazos; la administradora marca como vista, responde una vez y cierra. El informe mensual llega en JSON y el front arma el PDF con la impresión del navegador (sin librería).
 - Asambleas: incluyen vista del residente y confirmación de asistencia por unidad. La anticipación de 15 días de una ordinaria es solo advertencia.
-- Notificaciones push (solo asambleas): el backend está listo. Falta en el front la PWA, el service worker, el botón para activarlas y borrar la suscripción al cerrar sesión.
+- Notificaciones push (solo asambleas): el residente las activa en `/residente/asambleas` (`lib/push.ts`); al cerrar sesión se borra la suscripción. En celular exigen HTTPS y en iPhone la app instalada.
 - Panel general, filtrable por copropiedad:
   - Copropiedades activas y unidades; % de unidades con residente con cuenta.
   - Saldo en mora; % de unidades en mora y fecha de corte, con alerta si pasa de 35 días.

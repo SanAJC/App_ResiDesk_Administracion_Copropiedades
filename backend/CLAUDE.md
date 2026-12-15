@@ -191,7 +191,7 @@ Implementado con Resend (SDK `resend`, `src/mail/`). Variables de entorno, que p
 - Reciben los usuarios residentes activos con unidad vinculada en la copropiedad. Se envía directo, sin la cola ni los topes de los correos.
 - Variables que pone el usuario en `.env`: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (se generan con `npx web-push generate-vapid-keys`) y `VAPID_SUBJECT` (`mailto:...`). Sin ellas la app arranca y no envía.
 - Rutas: `GET /notificaciones/llave-publica`, `POST` y `DELETE /notificaciones/suscripcion`. Solo se aceptan endpoints de Google, Mozilla, Apple y Microsoft.
-- Pendiente en el front: PWA (`vite-plugin-pwa`), service worker que muestre el aviso (`{titulo, cuerpo, url, etiqueta}`, usar `etiqueta` como `tag`), botón para activar, guía de instalación en iPhone y borrar la suscripción al cerrar sesión.
+- El front ya las recibe (`frontend/public/sw.js`). La `url` del aviso es una ruta del portal del residente.
 
 ## Despliegue
 

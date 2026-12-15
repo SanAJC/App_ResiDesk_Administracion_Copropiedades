@@ -64,7 +64,7 @@ export class AvisoService {
       {
         titulo: `${TITULOS[motivo]} · ${asamblea.copropiedad.nombre}`,
         cuerpo: `${asamblea.tipo_asamblea.nombre}: ${fecha}`,
-        url: motivo === 'cancelada' ? '/asambleas' : `/asambleas/${asamblea.id}`,
+        url: '/residente/asambleas',
         etiqueta: `asamblea-${asamblea.id}`,
       },
     );
