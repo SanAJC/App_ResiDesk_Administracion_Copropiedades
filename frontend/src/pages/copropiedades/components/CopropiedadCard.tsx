@@ -30,7 +30,7 @@ export function CopropiedadCard({
           <MapPin className="size-3" />
           {direccion}
         </p>
-        <div className="flex gap-7 my-6">
+        <div className="flex gap-7 my-4">
           <div>
             <strong className="text-2xl">{copropiedad.numero_unidades}</strong>
             <p className="text-xs text-muted-foreground">Unidades</p>
