@@ -35,20 +35,24 @@ export async function leerHoja(origen: Readable, columnas: readonly string[], ma
     throw new BadRequestException('El archivo no es un .xlsx válido');
   }
 
-  if (datos.length - 1 > maxFilas) {
+  // Encima de la tabla puede haber un encabezado: los títulos son la fila que tiene la primera columna
+  const titulos = datos.map((fila) =>
+    fila.map((celda) => (typeof celda === 'string' ? normalizarEncabezado(celda) : '')),
+  );
+  const inicio = Math.max(0, titulos.findIndex((fila) => fila.includes(columnas[0])));
+
+  if (datos.length - inicio - 1 > maxFilas) {
     throw new BadRequestException(`El archivo supera el máximo de ${maxFilas} filas`);
   }
 
-  const encabezados = (datos[0] ?? []).map((celda) =>
-    typeof celda === 'string' ? normalizarEncabezado(celda) : '',
-  );
+  const encabezados = titulos[inicio] ?? [];
   const faltantes = columnas.filter((columna) => !encabezados.includes(columna));
   if (faltantes.length > 0) {
     throw new BadRequestException(`Faltan las columnas: ${faltantes.join(', ')}`);
   }
 
   const filas: FilaLeida[] = [];
-  datos.slice(1).forEach((fila, indice) => {
+  datos.slice(inicio + 1).forEach((fila, indice) => {
     if (fila.every(vacia)) {
       return;
     }
@@ -56,12 +60,12 @@ export async function leerHoja(origen: Readable, columnas: readonly string[], ma
     for (const columna of columnas) {
       celdas[columna] = fila[encabezados.indexOf(columna)] as Celda;
     }
-    filas.push({ fila: indice + 2, celdas });
+    filas.push({ fila: inicio + indice + 2, celdas });
   });
 
   if (filas.length === 0) {
     throw new BadRequestException('El archivo no tiene filas de datos');
   }
 
-  return filas;
+  return { cabecera: datos.slice(0, inicio) as Celda[][], filas };
 }

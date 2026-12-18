@@ -30,9 +30,12 @@ const idPipe = new IdPipe(MAX_INT);
 export class CarteraController {
   constructor(private readonly carteraService: CarteraService) {}
 
-  @Get('cartera/plantilla')
-  async plantilla(@Res({ passthrough: true }) res: Response) {
-    const libro = await this.carteraService.plantilla();
+  @Get('copropiedad/:copropiedadId/cartera/plantilla')
+  async plantilla(
+    @Param('copropiedadId', idPipe) copropiedadId: number,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const libro = await this.carteraService.plantilla(copropiedadId);
     res.set({
       'Content-Type': XLSX_TIPO,
       'Content-Disposition': 'attachment; filename="plantilla_cartera.xlsx"',

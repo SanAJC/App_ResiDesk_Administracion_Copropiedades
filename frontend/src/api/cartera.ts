@@ -3,7 +3,8 @@ import { api, descargar } from "./cliente";
 
 const ruta = (copropiedadId: number) => `/copropiedad/${copropiedadId}/cartera`;
 
-export const descargarPlantilla = () => descargar("/cartera/plantilla");
+export const descargarPlantilla = (copropiedadId: number) =>
+  descargar(`${ruta(copropiedadId)}/plantilla`);
 
 export const verEstado = (copropiedadId: number, signal?: AbortSignal) =>
   api<EstadoCartera>(ruta(copropiedadId), { signal });

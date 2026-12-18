@@ -1,16 +1,14 @@
 import type { FilaLeida } from '../../../excel/leer_hoja.js';
 import { normalizarDocumento } from '../../persona/utils/documento.js';
-import { ColumnaCartera } from './columnas.js';
-import { normalizarTexto, parsearDias, parsearFecha, parsearValor, textoDe, vacia } from './valores.js';
+import { ColumnaCartera, CONCEPTO_CARTERA, DIAS_POR_DEFECTO } from './columnas.js';
+import { parsearDias, parsearValor, textoDe, vacia } from './valores.js';
 
 export type Contexto = {
   // código de la unidad -> id
   unidades: Map<string, number>;
-  // nombre normalizado del concepto -> id
-  conceptos: Map<string, number>;
+  concepto_id: number;
   // id de la unidad -> documento de su propietario principal vigente
   principales: Map<number, string>;
-  hoy: string;
 };
 
 export type ErrorFila = { fila: number; columna: ColumnaCartera | null; mensaje: string };
@@ -31,8 +29,7 @@ export function validarFilas(filas: FilaLeida[], contexto: Contexto) {
   const saldos: Saldo[] = [];
   const errores: ErrorFila[] = [];
   const advertencias: Advertencia[] = [];
-  const vistos = new Map<string, number>();
-  let fecha_corte: string | null = null;
+  const vistos = new Map<number, number>();
 
   for (const { fila, celdas } of filas) {
     const erroresFila: ErrorFila[] = [];
@@ -47,14 +44,6 @@ export function validarFilas(filas: FilaLeida[], contexto: Contexto) {
       error(ColumnaCartera.CODIGO_UNIDAD, `La unidad ${codigo} no existe en esta copropiedad`);
     }
 
-    const nombreConcepto = textoDe(celdas[ColumnaCartera.CONCEPTO]);
-    const concepto_cobro_id = contexto.conceptos.get(normalizarTexto(nombreConcepto));
-    if (!nombreConcepto) {
-      error(ColumnaCartera.CONCEPTO, 'El concepto es obligatorio');
-    } else if (concepto_cobro_id === undefined) {
-      error(ColumnaCartera.CONCEPTO, `El concepto "${nombreConcepto}" no existe en el catálogo`);
-    }
-
     const valor = parsearValor(celdas[ColumnaCartera.VALOR]);
     if (valor.error !== undefined) {
       error(ColumnaCartera.VALOR, valor.error);
@@ -65,27 +54,12 @@ export function validarFilas(filas: FilaLeida[], contexto: Contexto) {
       error(ColumnaCartera.DIAS_MORA, dias.error);
     }
 
-    const fecha = parsearFecha(celdas[ColumnaCartera.FECHA_CORTE]);
-    if (fecha.error !== undefined) {
-      error(ColumnaCartera.FECHA_CORTE, fecha.error);
-    } else if (fecha.valor > contexto.hoy) {
-      error(ColumnaCartera.FECHA_CORTE, 'La fecha de corte no puede ser futura');
-    } else if (fecha_corte === null) {
-      fecha_corte = fecha.valor;
-    } else if (fecha.valor !== fecha_corte) {
-      error(
-        ColumnaCartera.FECHA_CORTE,
-        `La fecha de corte debe ser la misma en todo el archivo (${fecha_corte})`,
-      );
-    }
-
-    if (unidad_id !== undefined && concepto_cobro_id !== undefined) {
-      const llave = `${unidad_id}:${concepto_cobro_id}`;
-      const primera = vistos.get(llave);
+    if (unidad_id !== undefined) {
+      const primera = vistos.get(unidad_id);
       if (primera !== undefined) {
-        error(ColumnaCartera.CONCEPTO, `La unidad y el concepto ya aparecen en la fila ${primera}`);
+        error(ColumnaCartera.CODIGO_UNIDAD, `La unidad ${codigo} ya aparece en la fila ${primera}`);
       } else {
-        vistos.set(llave, fila);
+        vistos.set(unidad_id, fila);
       }
     }
 
@@ -111,12 +85,12 @@ export function validarFilas(filas: FilaLeida[], contexto: Contexto) {
       fila,
       unidad_id: unidad_id!,
       codigo_unidad: codigo,
-      concepto_cobro_id: concepto_cobro_id!,
-      concepto: nombreConcepto,
+      concepto_cobro_id: contexto.concepto_id,
+      concepto: CONCEPTO_CARTERA,
       valor: valor.valor!,
-      dias_mora: dias.valor!,
+      dias_mora: dias.valor === 0 && valor.valor! > 0 ? DIAS_POR_DEFECTO : dias.valor!,
     });
   }
 
-  return { saldos, errores, advertencias, fecha_corte };
+  return { saldos, errores, advertencias };
 }

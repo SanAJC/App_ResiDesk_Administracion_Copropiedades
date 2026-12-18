@@ -6,20 +6,22 @@ import {
 } from '@nestjs/common';
 import { InjectDisk, StorageDisk, StorageFileNotFoundError } from '@nestjs/storage';
 import type { StoredUpload } from '@nestjs/storage';
-import { crearLibro } from '../../excel/crear_libro.js';
-import { leerHoja } from '../../excel/leer_hoja.js';
+import { type Celda, leerHoja } from '../../excel/leer_hoja.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { normalizarDocumento } from '../persona/utils/documento.js';
 import { aTexto, hoy } from '../persona/utils/fecha.js';
 import {
   COLUMNAS_CARTERA,
-  ColumnaCartera,
+  CONCEPTO_CARTERA,
+  ETIQUETA_FECHA,
+  ETIQUETA_NIT,
   FILAS_VISTA_PREVIA,
   MAX_FILAS,
   MAX_REPORTE,
 } from './utils/columnas.js';
 import { EstadoCarga } from './utils/estado.js';
-import { normalizarTexto } from './utils/valores.js';
+import { crearPlantilla } from './utils/plantilla.js';
+import { normalizarTexto, parsearFecha, textoDe } from './utils/valores.js';
 import { validarFilas } from './utils/validar_filas.js';
 
 @Injectable()
@@ -29,39 +31,30 @@ export class CarteraService {
     @InjectDisk('cartera') private readonly disk: StorageDisk,
   ) {}
 
-  async plantilla() {
-    const conceptos = await this.prisma.concepto_cobro.findMany({ orderBy: { nombre: 'asc' } });
-
-    return crearLibro([
-      { nombre: 'Cartera', encabezados: COLUMNAS_CARTERA },
-      {
-        nombre: 'Instrucciones',
-        encabezados: ['Columna', 'Qué escribir'],
-        anchos: [26, 90],
-        filas: [
-          [ColumnaCartera.CODIGO_UNIDAD, 'Código de la unidad, como está registrado en la copropiedad (ej. T2-504)'],
-          [ColumnaCartera.DOCUMENTO, 'Documento del propietario. Solo se compara con el propietario principal de la unidad'],
-          [ColumnaCartera.CONCEPTO, `Uno de estos: ${conceptos.map((c) => c.nombre).join(', ')}`],
-          [ColumnaCartera.VALOR, 'Valor adeudado en pesos, máximo 2 decimales. Un valor negativo es saldo a favor'],
-          [ColumnaCartera.DIAS_MORA, 'Días de mora (entero de 0 en adelante). Vacío cuenta como 0'],
-          [ColumnaCartera.FECHA_CORTE, 'Fecha del corte (ej. 31/12/2026). Debe ser la misma en todas las filas'],
-          ['Una fila por unidad y concepto', 'No repitas la misma unidad con el mismo concepto. Una unidad que no aparezca se toma como sin deuda'],
-        ],
+  async plantilla(copropiedadId: number) {
+    const copropiedad = await this.prisma.copropiedad.findUnique({
+      where: { id: copropiedadId },
+      select: {
+        nombre: true,
+        nit: true,
+        unidad: { select: { codigo: true }, orderBy: { codigo: 'asc' } },
       },
-    ]);
+    });
+    if (!copropiedad) {
+      throw new NotFoundException('Copropiedad no encontrada');
+    }
+
+    return crearPlantilla({
+      nombre: copropiedad.nombre,
+      nit: copropiedad.nit,
+      unidades: copropiedad.unidad.map((u) => u.codigo),
+    });
   }
 
   async subir(copropiedadId: number, usuarioId: number, archivo: StoredUpload) {
     try {
       await this.validarCopropiedad(copropiedadId);
       const analisis = await this.analizar(copropiedadId, archivo.key);
-
-      if (!analisis.fecha_corte) {
-        throw new BadRequestException({
-          message: 'No se encontró una fecha de corte válida',
-          errores: analisis.errores.slice(0, MAX_REPORTE),
-        });
-      }
 
       const carga = await this.prisma.carga_cartera.create({
         data: {
@@ -176,6 +169,28 @@ export class CarteraService {
     return { carga: this.respuestaCarga(confirmada), ...this.reporte(analisis) };
   }
 
+  /** NIT y fecha de corte escritos encima de la tabla. */
+  private leerCabecera(cabecera: Celda[][], nit: string) {
+    const dato = (etiqueta: string) =>
+      cabecera.find((fila) => textoDe(fila[0]).toUpperCase() === etiqueta)?.[1];
+    const digitos = (texto: string) => texto.replace(/\D/g, '');
+
+    if (digitos(textoDe(dato(ETIQUETA_NIT))) !== digitos(nit)) {
+      throw new BadRequestException(
+        'El archivo no es de esta copropiedad: descarga su plantilla y vuelve a llenarla',
+      );
+    }
+
+    const fecha = parsearFecha(dato(ETIQUETA_FECHA));
+    if (fecha.error !== undefined) {
+      throw new BadRequestException(`Fecha de corte: ${fecha.error}`);
+    }
+    if (fecha.valor > hoy()) {
+      throw new BadRequestException('La fecha de corte no puede ser futura');
+    }
+    return fecha.valor;
+  }
+
   private async validarCopropiedad(id: number) {
     const copropiedad = await this.prisma.copropiedad.findUnique({
       where: { id },
@@ -196,10 +211,10 @@ export class CarteraService {
 
   /** Lee el archivo y lo valida contra la copropiedad. Todo el contexto se trae de una vez. */
   private async analizar(copropiedad_id: number, key: string) {
-    let filas;
+    let hoja;
     try {
       const { body } = await this.disk.get(key);
-      filas = await leerHoja(body, COLUMNAS_CARTERA, MAX_FILAS);
+      hoja = await leerHoja(body, COLUMNAS_CARTERA, MAX_FILAS);
     } catch (error) {
       if (error instanceof StorageFileNotFoundError) {
         throw new NotFoundException('El archivo de la carga ya no está disponible');
@@ -207,7 +222,11 @@ export class CarteraService {
       throw error;
     }
 
-    const [unidades, conceptos, principales] = await Promise.all([
+    const [copropiedad, unidades, conceptos, principales] = await Promise.all([
+      this.prisma.copropiedad.findUniqueOrThrow({
+        where: { id: copropiedad_id },
+        select: { nit: true },
+      }),
       this.prisma.unidad.findMany({ where: { copropiedad_id }, select: { id: true, codigo: true } }),
       this.prisma.concepto_cobro.findMany(),
       this.prisma.unidad_persona.findMany({
@@ -216,16 +235,23 @@ export class CarteraService {
       }),
     ]);
 
-    const resultado = validarFilas(filas, {
+    const fecha_corte = this.leerCabecera(hoja.cabecera, copropiedad.nit);
+    const concepto = conceptos.find(
+      (c) => normalizarTexto(c.nombre) === normalizarTexto(CONCEPTO_CARTERA),
+    );
+    if (!concepto) {
+      throw new BadRequestException(`Falta el concepto "${CONCEPTO_CARTERA}" en el catálogo`);
+    }
+
+    const resultado = validarFilas(hoja.filas, {
       unidades: new Map(unidades.map((u) => [u.codigo, u.id])),
-      conceptos: new Map(conceptos.map((c) => [normalizarTexto(c.nombre), c.id])),
+      concepto_id: concepto.id,
       principales: new Map(
         principales.map((p) => [p.unidad_id, normalizarDocumento(p.persona.numero_documento)]),
       ),
-      hoy: hoy(),
     });
 
-    return { ...resultado, filas_total: filas.length };
+    return { ...resultado, fecha_corte, filas_total: hoja.filas.length };
   }
 
   private reporte(analisis: Awaited<ReturnType<CarteraService['analizar']>>) {

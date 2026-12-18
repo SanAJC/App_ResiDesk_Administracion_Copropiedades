@@ -62,13 +62,13 @@ export function CargarArchivo({ copropiedadId, onConfirmada }: Props) {
       <div className="upload-layout">
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">
-            Usa la plantilla: una fila por unidad y concepto, con la misma fecha de corte en todas.
-            Una unidad que no aparezca queda sin deuda.
+            Descarga la plantilla de esta copropiedad, escribe la fecha de corte y una fila por
+            unidad. Una unidad que no aparezca queda sin deuda.
           </p>
           <Button
             variant="outline"
             onClick={() => {
-              descargarPlantilla()
+              descargarPlantilla(copropiedadId)
                 .then((libro) => guardarArchivo("plantilla_cartera.xlsx", libro))
                 .catch((e: Error) => toast.error(e.message));
             }}

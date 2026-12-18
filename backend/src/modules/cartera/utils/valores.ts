@@ -39,7 +39,7 @@ export function parsearValor(celda: Celda): Resultado<number> {
       return { error: 'Valor no válido (ejemplo: 1250000 o 1.250.000,50)' };
     }
   } else {
-    return { error: 'El valor adeudado es obligatorio' };
+    return { error: 'El valor en mora es obligatorio' };
   }
 
   if (!Number.isFinite(numero) || Math.abs(numero * 100 - Math.round(numero * 100)) > 1e-6) {

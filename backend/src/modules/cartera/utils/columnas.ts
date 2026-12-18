@@ -1,12 +1,22 @@
-// Encabezados de la plantilla de cartera
+// Encabezados de la plantilla de cartera, ya normalizados (UNIDAD, VALOR EN MORA…)
 export enum ColumnaCartera {
-  CODIGO_UNIDAD = 'codigo_unidad',
-  DOCUMENTO = 'documento_propietario',
-  CONCEPTO = 'concepto',
-  VALOR = 'valor_adeudado',
-  DIAS_MORA = 'dias_mora',
-  FECHA_CORTE = 'fecha_corte',
+  CODIGO_UNIDAD = 'unidad',
+  PROPIETARIO = 'propietario',
+  DOCUMENTO = 'cedula',
+  CELULAR = 'celular',
+  CORREO = 'correo',
+  VALOR = 'valor_en_mora',
+  DIAS_MORA = 'dias_de_mora',
 }
+
+// Datos del encabezado, encima de la tabla
+export const ETIQUETA_NIT = 'NIT';
+export const ETIQUETA_FECHA = 'FECHA DE CORTE';
+
+// La plantilla no maneja concepto: todo saldo se guarda con este
+export const CONCEPTO_CARTERA = 'Cuota de administración';
+// Una deuda sin días de mora (o en 0) cuenta como de 30
+export const DIAS_POR_DEFECTO = 30;
 
 export const COLUMNAS_CARTERA = Object.values(ColumnaCartera);
 
