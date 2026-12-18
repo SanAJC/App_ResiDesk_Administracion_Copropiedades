@@ -87,11 +87,11 @@
   --canvas: oklch(0.8 0.006 220);
   --shell: oklch(0.872 0 0);
   --panel: oklch(0.902 0 0);
-  --background: oklch(1 0 0);
+  --background: #F7F8F3;
   --foreground: oklch(0.22 0 0);
-  --card: oklch(1 0 0);
+  --card: #F7F8F3;
   --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
+  --popover: #F7F8F3;
   --popover-foreground: oklch(0.129 0.042 264.695);
   --primary: oklch(0.22 0 0);
   --primary-foreground: oklch(0.984 0.003 247.858);
