@@ -400,13 +400,11 @@ model tipo_vinculo {
   unidad_persona unidad_persona[]
 }
 
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model unidad {
   id                      Int                       @id @default(autoincrement())
   copropiedad_id          Int
   tipo_unidad_id          Int                       @db.SmallInt
   codigo                  String                    @db.VarChar(20)
-  coeficiente             Decimal                   @db.Decimal(7, 4)
   area_m2                 Decimal?                  @db.Decimal(8, 2)
   confirmacion_asistencia confirmacion_asistencia[]
   reserva                 reserva[]

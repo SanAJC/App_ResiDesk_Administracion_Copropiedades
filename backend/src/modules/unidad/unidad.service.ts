@@ -5,7 +5,7 @@ import { CreateUnidadDto, UpdateUnidadDto } from './dto/unidad.js';
 
 const DETALLE = { tipo_unidad: { select: { nombre: true } } } as const;
 
-type Medidas = { coeficiente: Prisma.Decimal; area_m2: Prisma.Decimal | null };
+type Medidas = { area_m2: Prisma.Decimal | null };
 
 @Injectable()
 export class UnidadService {
@@ -86,7 +86,6 @@ export class UnidadService {
   private respuesta<T extends Medidas>(unidad: T) {
     return {
       ...unidad,
-      coeficiente: unidad.coeficiente.toNumber(),
       area_m2: unidad.area_m2?.toNumber() ?? null,
     };
   }

@@ -11,6 +11,7 @@ import { PrismaService } from '../../database/prisma.service.js';
 import { normalizarDocumento } from '../persona/utils/documento.js';
 import { aTexto, hoy } from '../persona/utils/fecha.js';
 import {
+  ColumnaCartera,
   COLUMNAS_CARTERA,
   CONCEPTO_CARTERA,
   ETIQUETA_FECHA,
@@ -61,10 +62,8 @@ export class CarteraService {
           copropiedad_id: copropiedadId,
           usuario_id: usuarioId,
           archivo_nombre: archivo.originalname.slice(0, 200),
-          // Clave del archivo en el disco privado
           archivo_url: archivo.key,
           fecha_corte: new Date(analisis.fecha_corte),
-          // Con errores no se puede confirmar: hay que corregir y volver a subir
           estado: analisis.errores.length > 0 ? EstadoCarga.FALLIDA : EstadoCarga.PROCESANDO,
           filas_total: analisis.filas_total,
           error_carga: {
@@ -222,7 +221,7 @@ export class CarteraService {
       throw error;
     }
 
-    const [copropiedad, unidades, conceptos, principales] = await Promise.all([
+    const [copropiedad, unidades, conceptos, principales, tiposUnidad] = await Promise.all([
       this.prisma.copropiedad.findUniqueOrThrow({
         where: { id: copropiedad_id },
         select: { nit: true },
@@ -233,6 +232,7 @@ export class CarteraService {
         where: { es_principal: true, fecha_fin: null, unidad: { copropiedad_id } },
         select: { unidad_id: true, persona: { select: { numero_documento: true } } },
       }),
+      this.prisma.tipo_unidad.findFirst({ select: { id: true }, orderBy: { id: 'asc' } }),
     ]);
 
     const fecha_corte = this.leerCabecera(hoja.cabecera, copropiedad.nit);
@@ -241,6 +241,30 @@ export class CarteraService {
     );
     if (!concepto) {
       throw new BadRequestException(`Falta el concepto "${CONCEPTO_CARTERA}" en el catálogo`);
+    }
+
+    const codigosEnArchivo = hoja.filas
+      .map((f) => normalizarTexto(String(f.celdas[ColumnaCartera.CODIGO_UNIDAD] ?? '')).toUpperCase())
+      .filter(Boolean);
+    const codigosExistentes = new Set(unidades.map((u) => u.codigo));
+    const codigosNuevos = [...new Set(codigosEnArchivo)].filter((c) => !codigosExistentes.has(c));
+
+    if (codigosNuevos.length > 0 && tiposUnidad) {
+      await this.prisma.unidad.createMany({
+        data: codigosNuevos.map((codigo) => ({
+          copropiedad_id,
+          tipo_unidad_id: tiposUnidad.id,
+          codigo,
+        })),
+        skipDuplicates: true,
+      });
+      
+      // Vuelve a leer para incluir las recién creadas
+      const nuevas = await this.prisma.unidad.findMany({
+        where: { copropiedad_id, codigo: { in: codigosNuevos } },
+        select: { id: true, codigo: true },
+      });
+      unidades.push(...nuevas);
     }
 
     const resultado = validarFilas(hoja.filas, {

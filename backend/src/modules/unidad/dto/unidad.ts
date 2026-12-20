@@ -23,11 +23,6 @@ export class CreateUnidadDto {
   @MaxLength(20)
   codigo: string;
 
-  @IsNumber({ maxDecimalPlaces: 4 })
-  @IsPositive()
-  @Max(100)
-  coeficiente: number;
-
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @IsPositive()
@@ -47,12 +42,6 @@ export class UpdateUnidadDto {
   @IsNotEmpty()
   @MaxLength(20)
   codigo?: string;
-
-  @ValidateIf((_, value) => value !== undefined)
-  @IsNumber({ maxDecimalPlaces: 4 })
-  @IsPositive()
-  @Max(100)
-  coeficiente?: number;
 
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
