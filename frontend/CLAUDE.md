@@ -39,7 +39,7 @@ src/
   lib/              funciones puras (formatos, validaciones)
 ```
 
-- Vistas: `copropiedades`, `cartera`, `reservas`, `recordatorios`, `solicitudes`, `asambleas`, `panel`, `acceso`, `residente`, `landing`.
+- Vistas: `copropiedades`, `cartera`, `reservas`, `recordatorios`, `solicitudes`, `asambleas`, `panel`, `acceso`, `residente`, `landing`, `legal` (políticas de privacidad y cookies, públicas).
 - Rutas: `/` es la landing para residentes (pública), `/panel` el panel de administración, `/residente/*` el portal del residente. El panel no enlaza al portal del residente.
 - Crear solo las carpetas que la vista necesite. Lo que usa una sola vista vive dentro de ella; pasa a `components/` cuando lo usa otra.
 - Una vista no importa archivos internos de otra.
@@ -94,6 +94,7 @@ src/
 # Decisiones del producto
 
 - App instalable: `public/manifest.webmanifest` (empieza en `/acceso`) e íconos en `public/icons/` (provisionales hasta tener el logo en alta resolución). El service worker (`public/sw.js`, a mano, sin `vite-plugin-pwa`) solo muestra avisos: sin caché ni uso sin internet.
+- Datos personales (Ley 1581 de 2012): el registro exige la casilla de autorización (`autoriza_datos`); el responsable y la versión de la política viven en `lib/responsable.ts` (la versión debe coincidir con la del backend). Solo hay cookies necesarias; el `AvisoCookies` es informativo y guarda su «Aceptar» en `localStorage` (no es un token).
 - Recordatorios: plantilla única y fija, sin CRUD de plantillas.
 - Solicitudes: sin WhatsApp, sin plazos; la administradora marca como vista, responde una vez y cierra. El informe mensual llega en JSON y el front arma el PDF con la impresión del navegador (sin librería).
 - Asambleas: incluyen vista del residente y confirmación de asistencia por unidad. La anticipación de 15 días de una ordinaria es solo advertencia.

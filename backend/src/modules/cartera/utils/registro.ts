@@ -17,19 +17,28 @@ export type Registro = {
   vinculos: Vinculo[];
 };
 
+// Misma persona = mismo documento; si no trae documento, mismo correo
+const llavePorDocumento = (tipo: number, documento: string) => `${tipo}:${documento}`;
+const llavePorCorreo = (correo: string) => `correo:${correo}`;
+
+function llave({ tipo_documento_id, numero_documento, correo }: Propietario) {
+  if (numero_documento) return llavePorDocumento(tipo_documento_id, numero_documento);
+  return correo ? llavePorCorreo(correo) : null;
+}
+
 export function planificarRegistro(
   saldos: Saldo[],
   unidadesConPrincipal: Set<number>,
   existentes: PersonaExistente[],
 ): Registro {
-  const porDocumento = new Map<string, number>();
-  const porCorreo = new Map<string, number>();
+  // Id de cada persona ya registrada, por documento y por correo
+  const registradas = new Map<string, number>();
   for (const p of existentes) {
     if (p.numero_documento) {
-      porDocumento.set(`${p.tipo_documento_id}:${p.numero_documento}`, p.id);
+      registradas.set(llavePorDocumento(p.tipo_documento_id, p.numero_documento), p.id);
     }
     if (p.correo) {
-      porCorreo.set(p.correo, p.id);
+      registradas.set(llavePorCorreo(p.correo), p.id);
     }
   }
 
@@ -38,7 +47,7 @@ export function planificarRegistro(
     personas_nuevas: [],
     vinculos: [],
   };
-  // Dentro del archivo, el mismo documento (o correo, si no hay documento) es la misma persona
+  // Posición en personas_nuevas, para no repetir a quien aparece en varias filas del archivo
   const nuevas = new Map<string, number>();
 
   for (const { codigo_unidad: codigo, unidad_id, propietario } of saldos) {
@@ -46,29 +55,17 @@ export function planificarRegistro(
       continue;
     }
 
-    const { tipo_documento_id, numero_documento, correo } = propietario;
-    const llave = numero_documento
-      ? `${tipo_documento_id}:${numero_documento}`
-      : correo
-        ? `correo:${correo}`
-        : null;
-
-    const registrada = numero_documento
-      ? porDocumento.get(llave!)
-      : correo
-        ? porCorreo.get(correo)
-        : undefined;
-    if (registrada !== undefined) {
-      registro.vinculos.push({ codigo, persona_id: registrada });
+    const clave = llave(propietario);
+    const persona_id = clave === null ? undefined : registradas.get(clave);
+    if (persona_id !== undefined) {
+      registro.vinculos.push({ codigo, persona_id });
       continue;
     }
 
-    let nueva = llave === null ? undefined : nuevas.get(llave);
+    let nueva = clave === null ? undefined : nuevas.get(clave);
     if (nueva === undefined) {
       nueva = registro.personas_nuevas.push(propietario) - 1;
-      if (llave !== null) {
-        nuevas.set(llave, nueva);
-      }
+      if (clave !== null) nuevas.set(clave, nueva);
     }
     registro.vinculos.push({ codigo, nueva });
   }
