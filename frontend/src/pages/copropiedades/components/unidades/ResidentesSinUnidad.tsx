@@ -34,7 +34,7 @@ export function ResidentesSinUnidad({ copropiedadId, unidades, onAsignado }: Pro
                   {persona.nombres} {persona.apellidos}
                 </strong>
                 <p className="text-xs text-muted-foreground">
-                  {persona.tipo_documento.codigo} {persona.numero_documento}
+                  {persona.tipo_documento.codigo} {persona.numero_documento ?? "sin documento"}
                   {persona.correo && ` · ${persona.correo}`}
                   {persona.telefono && ` · ${persona.telefono}`}
                 </p>

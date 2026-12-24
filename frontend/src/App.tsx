@@ -1,3 +1,4 @@
+import { AvisoCookies } from "@/components/common/AvisoCookies";
 import { Toaster } from "@/components/ui/sonner";
 import { DemoProvider } from "@/context/DemoContext";
 import { SesionProvider } from "@/context/SesionContext";
@@ -9,6 +10,7 @@ export default function App() {
       <DemoProvider>
         <AppRouter />
         <Toaster />
+        <AvisoCookies />
       </DemoProvider>
     </SesionProvider>
   );

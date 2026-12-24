@@ -90,7 +90,9 @@ export function AccesoPage({ registration = false }: { registration?: boolean })
           </div>
           <footer className="auth-footer">
             <span>ResiDesk © 2026</span>
-            <span>Privacidad y tratamiento de datos</span>
+            <Link to="/privacidad" className="underline">
+              Privacidad y tratamiento de datos
+            </Link>
           </footer>
         </section>
       </div>

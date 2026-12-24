@@ -29,6 +29,13 @@ export function ReporteCarga({ reporte, ocupado, onConfirmar }: Props) {
           {resumen.unidades} unidades · total {money(resumen.total_valor)}
         </p>
       )}
+      {resumen && (resumen.unidades_nuevas > 0 || resumen.propietarios_nuevos > 0) && (
+        <p className="text-sm text-muted-foreground">
+          {carga.estado === "completada" ? "Se crearon" : "Al confirmar se crearán"}{" "}
+          {resumen.unidades_nuevas} unidades nuevas y {resumen.propietarios_nuevos} propietarios
+          nuevos.
+        </p>
+      )}
       {!!errores.length && (
         <>
           <Status>Rechazada</Status>

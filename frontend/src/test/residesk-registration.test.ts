@@ -11,6 +11,7 @@ const residente = {
   codigo_copropiedad: "ABCD2345",
   password: "clave",
   confirmPassword: "clave",
+  autoriza_datos: true,
 };
 
 describe("Registro de residentes", () => {

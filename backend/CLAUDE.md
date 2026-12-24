@@ -72,6 +72,8 @@ Los valores fijos que usa la lógica van como enum (ej. `Rol`).
 - Una fila en `sesion` por dispositivo; el refresh rota y el logout corta al instante. Sin blacklist.
 - El frontend llama a `/auth/refresh` cuando recibe 401.
 - El registro exige `codigo_copropiedad` (`copropiedad.codigo_registro`, 8 caracteres; la administradora lo cambia con `POST /copropiedad/:id/codigo`). Deja la cuenta ligada a la copropiedad en `usuario_copropiedad`; la unidad la vincula la administradora. El código nunca se devuelve a un residente.
+- Propietarios cargados por la administradora (desde la cartera): activan su cuenta al registrarse con su documento (con el mismo correo) o, si se cargaron sin documento, solo con su correo: el registro les pide el documento y lo guarda en su persona (`RegisterPipe`).
+- El registro exige `autoriza_datos: true` (Ley 1581 de 2012) y guarda `usuario.autorizacion_datos_en` y `version_politica` (`auth/utils/politica.ts`, igual a `VERSION_POLITICA` del front). Las cuentas creadas por el equipo quedan en null. Páginas públicas `/privacidad` y `/cookies` y aviso de cookies en el front.
 - `GET /copropiedad/:id/residentes-sin-unidad` (administradora) lista quienes se registraron con el código y no tienen unidad vigente allí.
 - Saldos vigentes (última carga confirmada): `GET /copropiedad/:id/cartera` y `.../cartera/unidades/:unidadId` (administradora); `GET /mi-cartera` (residente, solo sus unidades).
 - `GET /reservas/mis-unidades` (residente): unidades a nombre de las que puede reservar, con su copropiedad.
@@ -120,8 +122,11 @@ Plataforma web para administrar varias copropiedades (Colombia) desde un solo lu
 ## Módulo 2: Cartera vía Excel (`cartera`)
 
 - Carga mensual de un Excel por copropiedad que actualiza el saldo de cada unidad.
-- Plantilla estándar (incluida): columnas fijas, validación y señalamiento de filas con error antes de guardar.
-  - Columnas mínimas: código de unidad, documento del propietario, concepto, valor adeudado (COP), días de mora, fecha de corte.
+- Plantilla propia por copropiedad (`GET /copropiedad/:id/cartera/plantilla`, con `exceljs` y el logo en `assets/logo.png`): trae el nombre, el NIT y la casilla de fecha de corte; el archivo de otra copropiedad se rechaza por el NIT. Columnas: UNIDAD, TIPO DE DOCUMENTO, CÉDULA, NOMBRES, APELLIDOS, CELULAR, CORREO, VALOR EN MORA, DÍAS DE MORA. Nombres en mayúsculas.
+- Sin concepto (decisión del usuario): todo saldo se guarda como «Cuota de administración». Días de mora vacíos o 0 con deuda cuentan 30; con deuda 0 quedan en 0.
+- Al confirmar la carga (no al subirla ni en la vista previa), en una transacción: se crean las unidades que no existían, los propietarios nuevos y su vínculo como principal. Solo se registra al propietario de una unidad sin propietario principal; a las demás no se les cambia (queda una advertencia si el documento no coincide). Se reutiliza la persona con el mismo documento, o con el mismo correo si no trae documento. Con varios correos en la celda se toma el primero válido.
+- Una persona puede no tener documento (`numero_documento` null, único por tipo cuando existe) y una empresa va con apellidos vacíos (`''`).
+- Las filas con error se señalan antes de guardar y la carga con errores no se puede confirmar.
 - Vista previa antes de confirmar, informe de errores por fila, historial de cargas por copropiedad y estado de cuenta por unidad.
 
 ## Módulo 3: Reservas de zonas comunes (`reservas`)
@@ -205,10 +210,9 @@ Diferencias entre la propuesta y el modelo de datos:
 - **Recordatorio antes del vencimiento:** `regla_recordatorio` trabaja con días de mora (>= 0) y día del mes; no hay fecha de vencimiento.
 - **Envío por torre:** `unidad` no tiene torre, solo `codigo` (ej. `T2-504`).
 - **Vistas:** `v_ultima_carga`, `v_cartera_actual` y `v_morosos` no están en Prisma. Como no se usa SQL a mano, definir antes del módulo 2 si se declaran como vistas en Prisma o se calculan con sus métodos.
-- **Propietarios precargados:** si la administradora ya los cargó, `register` responde que el documento existe. Definir cómo activan su cuenta.
 
 ## Aplazado
 
-- Carga de cartera: preguntar qué formato exporta el programa contable de la administradora y ver cómo es un Excel real de los que maneja (hoy solo se acepta `.xlsx` con la plantilla; `.xls` y `.csv` no). Pulirla después de cumplir todos los módulos.
+- Carga de cartera: solo se acepta `.xlsx` con nuestra plantilla (`.xls` y `.csv` no). Los Excel reales de las administradoras traen otro orden: la administradora pasa sus datos a la plantilla.
 - Script para crear la primera administradora: al final, con todos los módulos hechos.
-- De `auth`: límite de intentos de login, borrado de sesiones vencidas, pruebas `.spec.ts` y registro de la autorización de datos.
+- De `auth`: límite de intentos de login, borrado de sesiones vencidas, pruebas `.spec.ts`.

@@ -51,6 +51,13 @@ const AccesoPage = lazy(() =>
   import("@/pages/acceso/AccesoPage").then((m) => ({ default: m.AccesoPage })),
 );
 
+const PrivacidadPage = lazy(() =>
+  import("@/pages/legal/PrivacidadPage").then((m) => ({ default: m.PrivacidadPage })),
+);
+const CookiesPage = lazy(() =>
+  import("@/pages/legal/CookiesPage").then((m) => ({ default: m.CookiesPage })),
+);
+
 const LandingPage = lazy(() =>
   import("@/pages/landing/LandingPage").then((m) => ({ default: m.LandingPage })),
 );
@@ -161,5 +168,17 @@ export const publicRoutes: AppRoute[] = [
     title: "Registro de residentes",
     description:
       "Únete a tu comunidad ResiDesk con el código de copropiedad entregado por tu administradora.",
+  },
+  {
+    path: "/privacidad",
+    element: <PrivacidadPage />,
+    title: "Política de privacidad",
+    description: "Cómo ResiDesk trata tus datos personales según la Ley 1581 de 2012.",
+  },
+  {
+    path: "/cookies",
+    element: <CookiesPage />,
+    title: "Política de cookies",
+    description: "Las cookies que usa ResiDesk y para qué sirven.",
   },
 ];

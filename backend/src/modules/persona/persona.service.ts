@@ -56,7 +56,7 @@ export class PersonaService {
     const actual = await this.findOne(id);
     await this.validarDocumento(
       data.tipo_documento_id ?? actual.tipo_documento_id,
-      data.numero_documento ?? actual.numero_documento,
+      data.numero_documento === undefined ? actual.numero_documento : data.numero_documento,
       id,
     );
     return this.prisma.persona.update({ where: { id }, data, include: DETALLE });
@@ -85,7 +85,14 @@ export class PersonaService {
     }
   }
 
-  private async validarDocumento(tipo_documento_id: number, numero_documento: string, id?: number) {
+  private async validarDocumento(
+    tipo_documento_id: number,
+    numero_documento: string | null | undefined,
+    id?: number,
+  ) {
+    if (!numero_documento) {
+      return;
+    }
     const otra = await this.prisma.persona.findUnique({
       where: { tipo_documento_id_numero_documento: { tipo_documento_id, numero_documento } },
       select: { id: true },

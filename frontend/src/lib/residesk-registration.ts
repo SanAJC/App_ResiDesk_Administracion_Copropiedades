@@ -25,6 +25,9 @@ export const registroSchema = z
       .min(5, "La contraseña debe tener al menos 5 caracteres.")
       .max(72, "Máximo 72 caracteres."),
     confirmPassword: z.string(),
+    autoriza_datos: z
+      .boolean()
+      .refine((valor) => valor, "Debes autorizar el tratamiento de tus datos para crear la cuenta."),
   })
   .refine((valores) => valores.password === valores.confirmPassword, {
     message: "Las contraseñas no coinciden.",

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { useSesion } from "@/context/SesionContext";
 import { registroSchema, type RegistroForm } from "@/lib/residesk-registration";
 import { Campo } from "./Campo";
+import { AutorizacionDatos } from "./AutorizacionDatos";
 import { DocumentTypeSelect } from "./DocumentTypeSelect";
 import { PasswordField } from "./PasswordField";
 
@@ -20,7 +21,7 @@ export function RegisterForm() {
     formState: { errors, isSubmitting },
   } = useForm<RegistroForm>({
     resolver: zodResolver(registroSchema),
-    defaultValues: { tipo_documento_id: "", telefono: "" },
+    defaultValues: { tipo_documento_id: "", telefono: "", autoriza_datos: false },
   });
 
   const enviar = handleSubmit(async ({ confirmPassword, telefono, ...valores }) => {
@@ -89,6 +90,7 @@ export function RegisterForm() {
           placeholder="Repítela"
         />
       </div>
+      <AutorizacionDatos {...register("autoriza_datos")} error={errors.autoriza_datos?.message} />
       <Button type="submit" className="auth-submit" disabled={isSubmitting}>
         {isSubmitting ? "Creando cuenta…" : "Crear cuenta"}
         <ArrowUpRight />

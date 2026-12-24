@@ -248,7 +248,7 @@ model modalidad_asamblea {
 model persona {
   id                      Int                       @id @default(autoincrement())
   tipo_documento_id       Int                       @db.SmallInt
-  numero_documento        String                    @db.VarChar(20)
+  numero_documento        String?                   @db.VarChar(20)
   nombres                 String                    @db.VarChar(80)
   apellidos               String                    @db.VarChar(80)
   correo                  String?                   @db.VarChar(120)
@@ -444,6 +444,8 @@ model usuario {
   activo                Boolean                 @default(true)
   ultimo_acceso         DateTime?               @db.Timestamptz(6)
   rol                   Rol
+  autorizacion_datos_en DateTime?               @db.Timestamptz(6)
+  version_politica      String?                 @db.VarChar(20)
   asamblea              asamblea[]
   carga_cartera         carga_cartera[]
   envio_lote            envio_lote[]

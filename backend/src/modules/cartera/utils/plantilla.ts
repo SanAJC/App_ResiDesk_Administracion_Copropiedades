@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import ExcelJS from 'exceljs';
-import { ColumnaCartera, ETIQUETA_FECHA, ETIQUETA_NIT, MAX_FILAS } from './columnas.js';
+import { ETIQUETA_FECHA, ETIQUETA_NIT, MAX_FILAS } from './columnas.js';
 
 // Misma profundidad desde src/ y desde dist/
 const LOGO = join(import.meta.dirname, '../../../../assets/logo.png');
@@ -14,29 +14,42 @@ const BORDE = { style: 'thin' as const, color: { argb: GRIS } };
 const BORDES = { top: BORDE, left: BORDE, bottom: BORDE, right: BORDE };
 
 const COLUMNAS = [
-  { titulo: 'UNIDAD', ancho: 22, formato: '@' },
-  { titulo: 'PROPIETARIO', ancho: 46, formato: '@' },
-  { titulo: 'CÉDULA', ancho: 18, formato: '@' },
-  { titulo: 'CELULAR', ancho: 16, formato: '@' },
-  { titulo: 'CORREO', ancho: 34, formato: '@' },
-  { titulo: 'VALOR EN MORA', ancho: 20, formato: '"$" #,##0;-"$" #,##0' },
-  { titulo: 'DÍAS DE MORA', ancho: 16, formato: '0' },
+  { titulo: 'UNIDAD', ancho: 16, formato: '@' },
+  { titulo: 'TIPO DE DOCUMENTO', ancho: 21, formato: '@' },
+  { titulo: 'CÉDULA', ancho: 16, formato: '@' },
+  { titulo: 'NOMBRES', ancho: 30, formato: '@' },
+  { titulo: 'APELLIDOS', ancho: 30, formato: '@' },
+  { titulo: 'CELULAR', ancho: 15, formato: '@' },
+  { titulo: 'CORREO', ancho: 32, formato: '@' },
+  { titulo: 'VALOR EN MORA', ancho: 18, formato: '"$" #,##0;-"$" #,##0' },
+  { titulo: 'DÍAS DE MORA', ancho: 14, formato: '0' },
 ];
 
 const FILA_ENCABEZADOS = 6;
 
-export type DatosPlantilla = { nombre: string; nit: string; unidades: string[] };
+export type DatosPlantilla = {
+  nombre: string;
+  nit: string;
+  unidades: string[];
+  tipos_documento: string[];
+};
 
 function fondo(celda: ExcelJS.Cell, argb: string) {
   celda.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb } };
 }
 
-function aviso(mensaje: string) {
-  return { showErrorMessage: true, errorTitle: 'Dato no válido', error: mensaje, allowBlank: true };
+function aviso(mensaje: string, estilo: 'stop' | 'warning' = 'stop') {
+  return {
+    showErrorMessage: true,
+    errorStyle: estilo,
+    errorTitle: 'Dato no válido',
+    error: mensaje,
+    allowBlank: true,
+  };
 }
 
 /** Plantilla de cartera de una copropiedad: encabezado con logo, tabla y listas de ayuda. */
-export async function crearPlantilla({ nombre, nit, unidades }: DatosPlantilla) {
+export async function crearPlantilla({ nombre, nit, unidades, tipos_documento }: DatosPlantilla) {
   const libro = new ExcelJS.Workbook();
   const hoja = libro.addWorksheet('Cartera', {
     views: [{ state: 'frozen', ySplit: FILA_ENCABEZADOS, showGridLines: false }],
@@ -48,7 +61,7 @@ export async function crearPlantilla({ nombre, nit, unidades }: DatosPlantilla) 
   hoja.getRow(1).height = 56;
   const logo = libro.addImage({ filename: LOGO, extension: 'png' });
   hoja.addImage(logo, { tl: { col: 0.3, row: 0.1 }, ext: { width: 64, height: 64 } });
-  hoja.mergeCells('B1:G1');
+  hoja.mergeCells('B1:I1');
   const titulo = hoja.getCell('B1');
   titulo.value = 'RESIDESK · CARTERA DE SALDOS EN MORA';
   titulo.font = { bold: true, size: 18, color: { argb: OSCURO } };
@@ -65,7 +78,7 @@ export async function crearPlantilla({ nombre, nit, unidades }: DatosPlantilla) 
     rotulo.value = etiqueta;
     rotulo.font = { bold: true };
     rotulo.border = BORDES;
-    hoja.mergeCells(fila, 2, fila, 3);
+    hoja.mergeCells(fila, 2, fila, 4);
     const celda = hoja.getCell(fila, 2);
     celda.value = valor;
     celda.border = BORDES;
@@ -82,8 +95,8 @@ export async function crearPlantilla({ nombre, nit, unidades }: DatosPlantilla) 
     formulae: [new Date(Date.UTC(2000, 0, 1))],
     ...aviso('Escribe la fecha de corte como DD/MM/AAAA'),
   };
-  hoja.getCell('D4').value = '← escribe aquí la fecha de corte (DD/MM/AAAA)';
-  hoja.getCell('D4').font = { italic: true, color: { argb: 'FF6B6B6B' } };
+  hoja.getCell('E4').value = '← escribe aquí la fecha de corte (DD/MM/AAAA)';
+  hoja.getCell('E4').font = { italic: true, color: { argb: 'FF6B6B6B' } };
 
   // Tabla
   const encabezados = hoja.getRow(FILA_ENCABEZADOS);
@@ -115,21 +128,30 @@ export async function crearPlantilla({ nombre, nit, unidades }: DatosPlantilla) 
       fila.getCell(1).dataValidation = {
         type: 'list',
         formulae: [`Unidades!$A$1:$A$${unidades.length}`],
-        ...aviso('Elige una unidad de la lista'),
+        // Una unidad que no está en la lista se puede escribir: se crea al confirmar la carga
+        ...aviso('Esta unidad no está en la lista: se creará como unidad nueva', 'warning'),
       };
     }
     fila.getCell(2).dataValidation = {
-      type: 'custom',
-      formulae: [`EXACT(B${n},UPPER(B${n}))`],
-      ...aviso('Escribe el nombre en MAYÚSCULAS'),
+      type: 'list',
+      formulae: [`"${tipos_documento.join(',')}"`],
+      ...aviso('Elige un tipo de la lista (vacío = CC)'),
     };
-    fila.getCell(6).dataValidation = {
+    for (const columna of [4, 5]) {
+      const letra = columna === 4 ? 'D' : 'E';
+      fila.getCell(columna).dataValidation = {
+        type: 'custom',
+        formulae: [`EXACT(${letra}${n},UPPER(${letra}${n}))`],
+        ...aviso('Escríbelo en MAYÚSCULAS'),
+      };
+    }
+    fila.getCell(8).dataValidation = {
       type: 'decimal',
       operator: 'between',
       formulae: [-999999999999, 999999999999],
       ...aviso('Escribe solo números, sin puntos ni letras'),
     };
-    fila.getCell(7).dataValidation = {
+    fila.getCell(9).dataValidation = {
       type: 'whole',
       operator: 'greaterThanOrEqual',
       formulae: [0],
@@ -138,14 +160,16 @@ export async function crearPlantilla({ nombre, nit, unidades }: DatosPlantilla) 
   }
 
   const ayuda = libro.addWorksheet('Instrucciones', { views: [{ showGridLines: false }] });
-  ayuda.columns = [{ width: 22 }, { width: 90 }];
+  ayuda.columns = [{ width: 24 }, { width: 100 }];
   [
     ['COLUMNA', 'QUÉ ESCRIBIR'],
     [ETIQUETA_FECHA, 'Fecha del corte en la casilla amarilla, ej. 30/11/2026. No puede ser futura'],
-    [ColumnaCartera.CODIGO_UNIDAD.toUpperCase(), 'Obligatoria. Elige de la lista. No repitas unidades'],
-    ['PROPIETARIO', 'Nombre completo en MAYÚSCULAS'],
-    ['CÉDULA', 'Sin puntos. Solo se compara con el propietario principal registrado'],
-    ['CELULAR Y CORREO', 'Opcionales'],
+    ['UNIDAD', 'Obligatoria. Elige de la lista; si la unidad no existe, escríbela y se creará al confirmar'],
+    ['TIPO DE DOCUMENTO', 'Elige de la lista. Vacío cuenta como CC. Para empresas, elige NIT'],
+    ['CÉDULA', 'Sin puntos. Puede ir vacía: el propietario la completa cuando active su cuenta'],
+    ['NOMBRES Y APELLIDOS', 'Del propietario, en MAYÚSCULAS. Una empresa va solo en NOMBRES. Sin nombres no se registra al propietario'],
+    ['CELULAR Y CORREO', 'Opcionales, pero sin correo no se le pueden enviar recordatorios. Con varios correos se usa el primero'],
+    ['PROPIETARIO YA REGISTRADO', 'Si la unidad ya tiene propietario principal, sus datos no se modifican'],
     ['VALOR EN MORA', 'Obligatorio. Total que debe la unidad, en pesos. Negativo es saldo a favor'],
     ['DÍAS DE MORA', 'Si lo dejas vacío o en 0 y hay deuda, se toman 30 días'],
     ['UNIDADES SIN DEUDA', 'No es necesario escribirlas: una unidad que no aparezca queda sin deuda'],

@@ -39,7 +39,7 @@ export function VinculosUnidad({
             </strong>{" "}
             {vinculo.es_principal && <Status>Principal</Status>}
             <p className="text-xs text-muted-foreground">
-              {vinculo.tipo_vinculo.nombre} · {vinculo.persona.numero_documento} · desde{" "}
+              {vinculo.tipo_vinculo.nombre} · {vinculo.persona.numero_documento ?? "sin documento"} · desde{" "}
               {vinculo.fecha_inicio}
             </p>
           </div>

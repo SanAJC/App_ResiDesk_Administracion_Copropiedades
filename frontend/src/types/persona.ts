@@ -1,6 +1,7 @@
 export type PersonaDatos = {
   tipo_documento_id: number;
-  numero_documento: string;
+  // Puede faltar: la persona lo completa al activar su cuenta
+  numero_documento: string | null;
   nombres: string;
   apellidos: string;
   correo: string | null;

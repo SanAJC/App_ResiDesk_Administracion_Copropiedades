@@ -1,8 +1,10 @@
 // Encabezados de la plantilla de cartera, ya normalizados (UNIDAD, VALOR EN MORA…)
 export enum ColumnaCartera {
   CODIGO_UNIDAD = 'unidad',
-  PROPIETARIO = 'propietario',
+  TIPO_DOCUMENTO = 'tipo_de_documento',
   DOCUMENTO = 'cedula',
+  NOMBRES = 'nombres',
+  APELLIDOS = 'apellidos',
   CELULAR = 'celular',
   CORREO = 'correo',
   VALOR = 'valor_en_mora',

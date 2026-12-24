@@ -63,7 +63,8 @@ export function CargarArchivo({ copropiedadId, onConfirmada }: Props) {
         <div className="space-y-3">
           <p className="text-sm text-muted-foreground">
             Descarga la plantilla de esta copropiedad, escribe la fecha de corte y una fila por
-            unidad. Una unidad que no aparezca queda sin deuda.
+            unidad con su propietario. Las unidades y propietarios nuevos se crean al confirmar.
+            Una unidad que no aparezca queda sin deuda.
           </p>
           <Button
             variant="outline"

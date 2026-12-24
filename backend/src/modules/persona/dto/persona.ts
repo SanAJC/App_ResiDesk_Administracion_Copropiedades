@@ -18,18 +18,19 @@ export class CreatePersonaDto {
   @Max(MAX_SMALLINT)
   tipo_documento_id: number;
 
+  // Puede faltar: se completa cuando la persona activa su cuenta
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   @MaxLength(20)
-  numero_documento: string;
+  numero_documento?: string | null;
 
   @IsString()
   @IsNotEmpty()
   @MaxLength(80)
   nombres: string;
 
+  // Una empresa no lleva apellidos
   @IsString()
-  @IsNotEmpty()
   @MaxLength(80)
   apellidos: string;
 
@@ -51,11 +52,11 @@ export class UpdatePersonaDto {
   @Max(MAX_SMALLINT)
   tipo_documento_id?: number;
 
-  @ValidateIf((_, value) => value !== undefined)
+  // undefined no cambia el campo; vacío o null lo borra
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
   @MaxLength(20)
-  numero_documento?: string;
+  numero_documento?: string | null;
 
   @ValidateIf((_, value) => value !== undefined)
   @IsString()
@@ -65,7 +66,6 @@ export class UpdatePersonaDto {
 
   @ValidateIf((_, value) => value !== undefined)
   @IsString()
-  @IsNotEmpty()
   @MaxLength(80)
   apellidos?: string;
 

@@ -100,19 +100,17 @@ CREATE TABLE unidad (
     copropiedad_id  integer       NOT NULL REFERENCES copropiedad(id) ON DELETE RESTRICT,
     tipo_unidad_id  smallint      NOT NULL REFERENCES tipo_unidad(id) ON DELETE RESTRICT,
     codigo          varchar(20)   NOT NULL,           -- ej. T2-504
-    coeficiente     numeric(7,4)  NOT NULL,           -- porcentaje de copropiedad
     area_m2         numeric(8,2),
     CONSTRAINT uq_unidad_codigo  UNIQUE (copropiedad_id, codigo),
-    CONSTRAINT ck_unidad_coef    CHECK (coeficiente > 0 AND coeficiente <= 100),
     CONSTRAINT ck_unidad_area    CHECK (area_m2 IS NULL OR area_m2 > 0)
 );
 
 CREATE TABLE persona (
     id                 integer      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     tipo_documento_id  smallint     NOT NULL REFERENCES tipo_documento(id) ON DELETE RESTRICT,
-    numero_documento   varchar(20)  NOT NULL,
+    numero_documento   varchar(20),                -- vacío hasta que se conozca; se completa al activar la cuenta
     nombres            varchar(80)  NOT NULL,
-    apellidos          varchar(80)  NOT NULL,
+    apellidos          varchar(80)  NOT NULL,      -- una empresa va con apellidos vacíos ('')
     correo             varchar(120),
     telefono           varchar(20),
     CONSTRAINT uq_persona_documento UNIQUE (tipo_documento_id, numero_documento),
@@ -147,7 +145,10 @@ CREATE TABLE usuario (
     correo_login   varchar(120) NOT NULL,
     password_hash  text         NOT NULL,
     activo         boolean      NOT NULL DEFAULT true,
-    ultimo_acceso  timestamptz
+    ultimo_acceso  timestamptz,
+    -- Autorización de tratamiento de datos (Ley 1581 de 2012); null en cuentas creadas por el equipo
+    autorizacion_datos_en timestamptz,
+    version_politica      varchar(20)
 );
 CREATE UNIQUE INDEX uq_usuario_correo_login ON usuario (correo_login);  -- la app guarda el correo en minúsculas
 CREATE UNIQUE INDEX uq_usuario_persona ON usuario (persona_id);

@@ -8,10 +8,10 @@ import { InjectDisk, StorageDisk, StorageFileNotFoundError } from '@nestjs/stora
 import type { StoredUpload } from '@nestjs/storage';
 import { type Celda, leerHoja } from '../../excel/leer_hoja.js';
 import { PrismaService } from '../../database/prisma.service.js';
+import type { Prisma } from '../../generated/prisma/client.js';
 import { normalizarDocumento } from '../persona/utils/documento.js';
 import { aTexto, hoy } from '../persona/utils/fecha.js';
 import {
-  ColumnaCartera,
   COLUMNAS_CARTERA,
   CONCEPTO_CARTERA,
   ETIQUETA_FECHA,
@@ -23,7 +23,10 @@ import {
 import { EstadoCarga } from './utils/estado.js';
 import { crearPlantilla } from './utils/plantilla.js';
 import { normalizarTexto, parsearFecha, textoDe } from './utils/valores.js';
+import { planificarRegistro } from './utils/registro.js';
 import { validarFilas } from './utils/validar_filas.js';
+
+type Analisis = Awaited<ReturnType<CarteraService['analizar']>>;
 
 @Injectable()
 export class CarteraService {
@@ -33,14 +36,17 @@ export class CarteraService {
   ) {}
 
   async plantilla(copropiedadId: number) {
-    const copropiedad = await this.prisma.copropiedad.findUnique({
-      where: { id: copropiedadId },
-      select: {
-        nombre: true,
-        nit: true,
-        unidad: { select: { codigo: true }, orderBy: { codigo: 'asc' } },
-      },
-    });
+    const [copropiedad, tipos] = await Promise.all([
+      this.prisma.copropiedad.findUnique({
+        where: { id: copropiedadId },
+        select: {
+          nombre: true,
+          nit: true,
+          unidad: { select: { codigo: true }, orderBy: { codigo: 'asc' } },
+        },
+      }),
+      this.prisma.tipo_documento.findMany({ select: { codigo: true }, orderBy: { id: 'asc' } }),
+    ]);
     if (!copropiedad) {
       throw new NotFoundException('Copropiedad no encontrada');
     }
@@ -49,6 +55,7 @@ export class CarteraService {
       nombre: copropiedad.nombre,
       nit: copropiedad.nit,
       unidades: copropiedad.unidad.map((u) => u.codigo),
+      tipos_documento: tipos.map((t) => t.codigo),
     });
   }
 
@@ -152,10 +159,11 @@ export class CarteraService {
         throw new ConflictException('La carga ya fue confirmada');
       }
 
+      const ids = await this.registrar(tx, copropiedadId, analisis);
       await tx.saldo_cartera.createMany({
         data: analisis.saldos.map((saldo) => ({
           carga_cartera_id: id,
-          unidad_id: saldo.unidad_id,
+          unidad_id: ids.get(saldo.codigo_unidad)!,
           concepto_cobro_id: saldo.concepto_cobro_id,
           valor: saldo.valor,
           dias_mora: saldo.dias_mora,
@@ -221,19 +229,22 @@ export class CarteraService {
       throw error;
     }
 
-    const [copropiedad, unidades, conceptos, principales, tiposUnidad] = await Promise.all([
-      this.prisma.copropiedad.findUniqueOrThrow({
-        where: { id: copropiedad_id },
-        select: { nit: true },
-      }),
-      this.prisma.unidad.findMany({ where: { copropiedad_id }, select: { id: true, codigo: true } }),
-      this.prisma.concepto_cobro.findMany(),
-      this.prisma.unidad_persona.findMany({
-        where: { es_principal: true, fecha_fin: null, unidad: { copropiedad_id } },
-        select: { unidad_id: true, persona: { select: { numero_documento: true } } },
-      }),
-      this.prisma.tipo_unidad.findFirst({ select: { id: true }, orderBy: { id: 'asc' } }),
-    ]);
+    const [copropiedad, unidades, conceptos, principales, tiposDocumento, tipoUnidad, vinculo] =
+      await Promise.all([
+        this.prisma.copropiedad.findUniqueOrThrow({
+          where: { id: copropiedad_id },
+          select: { nit: true },
+        }),
+        this.prisma.unidad.findMany({ where: { copropiedad_id }, select: { id: true, codigo: true } }),
+        this.prisma.concepto_cobro.findMany(),
+        this.prisma.unidad_persona.findMany({
+          where: { es_principal: true, fecha_fin: null, unidad: { copropiedad_id } },
+          select: { unidad_id: true, persona: { select: { numero_documento: true } } },
+        }),
+        this.prisma.tipo_documento.findMany({ select: { id: true, codigo: true } }),
+        this.prisma.tipo_unidad.findFirst({ select: { id: true }, orderBy: { id: 'asc' } }),
+        this.prisma.tipo_vinculo.findFirst({ where: { nombre: 'Propietario' }, select: { id: true } }),
+      ]);
 
     const fecha_corte = this.leerCabecera(hoja.cabecera, copropiedad.nit);
     const concepto = conceptos.find(
@@ -242,49 +253,103 @@ export class CarteraService {
     if (!concepto) {
       throw new BadRequestException(`Falta el concepto "${CONCEPTO_CARTERA}" en el catálogo`);
     }
+    if (!tipoUnidad || !vinculo) {
+      throw new BadRequestException('Faltan los tipos de unidad o de vínculo en el catálogo');
+    }
 
-    const codigosEnArchivo = hoja.filas
-      .map((f) => normalizarTexto(String(f.celdas[ColumnaCartera.CODIGO_UNIDAD] ?? '')).toUpperCase())
-      .filter(Boolean);
-    const codigosExistentes = new Set(unidades.map((u) => u.codigo));
-    const codigosNuevos = [...new Set(codigosEnArchivo)].filter((c) => !codigosExistentes.has(c));
+    const ids_unidad = new Map(unidades.map((u) => [u.codigo, u.id]));
+    const resultado = validarFilas(hoja.filas, {
+      unidades: ids_unidad,
+      concepto_id: concepto.id,
+      tipos_documento: new Map(tiposDocumento.map((t) => [t.codigo, t.id])),
+      principales: new Map(
+        principales.map((p) => [
+          p.unidad_id,
+          p.persona.numero_documento && normalizarDocumento(p.persona.numero_documento),
+        ]),
+      ),
+    });
 
-    if (codigosNuevos.length > 0 && tiposUnidad) {
-      await this.prisma.unidad.createMany({
-        data: codigosNuevos.map((codigo) => ({
+    // Personas que ya existen, para no duplicarlas (una sola consulta)
+    const propietarios = resultado.saldos.flatMap((s) => s.propietario ?? []);
+    const documentos = propietarios.flatMap((p) => p.numero_documento ?? []);
+    const correos = propietarios.flatMap((p) => (p.numero_documento ? [] : (p.correo ?? [])));
+    const existentes =
+      documentos.length + correos.length === 0
+        ? []
+        : await this.prisma.persona.findMany({
+            where: { OR: [{ numero_documento: { in: documentos } }, { correo: { in: correos } }] },
+            select: { id: true, tipo_documento_id: true, numero_documento: true, correo: true },
+          });
+
+    const registro = planificarRegistro(
+      resultado.saldos,
+      new Set(principales.map((p) => p.unidad_id)),
+      existentes,
+    );
+
+    return {
+      ...resultado,
+      registro,
+      ids_unidad,
+      tipo_unidad_id: tipoUnidad.id,
+      tipo_vinculo_id: vinculo.id,
+      fecha_corte,
+      filas_total: hoja.filas.length,
+    };
+  }
+
+  /** Crea lo que el archivo trae nuevo (unidades y propietarios). Devuelve el id de cada unidad. */
+  private async registrar(tx: Prisma.TransactionClient, copropiedad_id: number, analisis: Analisis) {
+    const { unidades_nuevas, personas_nuevas, vinculos } = analisis.registro;
+    const ids = new Map(analisis.ids_unidad);
+
+    if (unidades_nuevas.length > 0) {
+      await tx.unidad.createMany({
+        data: unidades_nuevas.map((codigo) => ({
           copropiedad_id,
-          tipo_unidad_id: tiposUnidad.id,
+          tipo_unidad_id: analisis.tipo_unidad_id,
           codigo,
         })),
         skipDuplicates: true,
       });
-      
-      // Vuelve a leer para incluir las recién creadas
-      const nuevas = await this.prisma.unidad.findMany({
-        where: { copropiedad_id, codigo: { in: codigosNuevos } },
+      const creadas = await tx.unidad.findMany({
+        where: { copropiedad_id, codigo: { in: unidades_nuevas } },
         select: { id: true, codigo: true },
       });
-      unidades.push(...nuevas);
+      creadas.forEach((u) => ids.set(u.codigo, u.id));
     }
 
-    const resultado = validarFilas(hoja.filas, {
-      unidades: new Map(unidades.map((u) => [u.codigo, u.id])),
-      concepto_id: concepto.id,
-      principales: new Map(
-        principales.map((p) => [p.unidad_id, normalizarDocumento(p.persona.numero_documento)]),
-      ),
-    });
+    // Devuelve las filas en el mismo orden en que se enviaron
+    const personas =
+      personas_nuevas.length > 0
+        ? await tx.persona.createManyAndReturn({ data: personas_nuevas, select: { id: true } })
+        : [];
 
-    return { ...resultado, fecha_corte, filas_total: hoja.filas.length };
+    if (vinculos.length > 0) {
+      await tx.unidad_persona.createMany({
+        data: vinculos.map((v) => ({
+          unidad_id: ids.get(v.codigo)!,
+          persona_id: 'nueva' in v ? personas[v.nueva]!.id : v.persona_id,
+          tipo_vinculo_id: analisis.tipo_vinculo_id,
+          es_principal: true,
+        })),
+      });
+    }
+
+    return ids;
   }
 
-  private reporte(analisis: Awaited<ReturnType<CarteraService['analizar']>>) {
+  private reporte(analisis: Analisis) {
     const centavos = analisis.saldos.reduce((suma, saldo) => suma + Math.round(saldo.valor * 100), 0);
     return {
       resumen: {
         filas_validas: analisis.saldos.length,
         filas_con_error: new Set(analisis.errores.map((e) => e.fila)).size,
-        unidades: new Set(analisis.saldos.map((s) => s.unidad_id)).size,
+        unidades: analisis.saldos.length,
+        unidades_nuevas: analisis.registro.unidades_nuevas.length,
+        propietarios_nuevos: analisis.registro.personas_nuevas.length,
+        propietarios_vinculados: analisis.registro.vinculos.length,
         total_valor: centavos / 100,
       },
       vista_previa: analisis.saldos.slice(0, FILAS_VISTA_PREVIA).map(({ fila, codigo_unidad, concepto, valor, dias_mora }) => ({

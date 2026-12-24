@@ -23,6 +23,7 @@ export type RegistroDatos = LoginDatos & {
   apellidos: string;
   telefono?: string | undefined;
   codigo_copropiedad: string;
+  autoriza_datos: boolean;
 };
 
 export type TipoDocumento = {

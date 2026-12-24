@@ -1,4 +1,4 @@
-import { IsEmail, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min, MinLength } from "class-validator";
+import { Equals, IsEmail, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength, Min, MinLength } from "class-validator";
 
 export class RegisterDto {
     // Se usa como usuario.correo_login y persona.correo
@@ -43,4 +43,8 @@ export class RegisterDto {
     @IsNotEmpty()
     @MaxLength(20)
     codigo_copropiedad: string;
+
+    // Autorización de tratamiento de datos (Ley 1581 de 2012): sin ella no hay cuenta
+    @Equals(true, { message: 'Debes autorizar el tratamiento de tus datos personales' })
+    autoriza_datos: boolean;
 }

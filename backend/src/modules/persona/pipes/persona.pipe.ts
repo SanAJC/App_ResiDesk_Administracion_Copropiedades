@@ -10,10 +10,11 @@ export class PersonaPipe implements PipeTransform {
   async transform(value: UpdatePersonaDto) {
     const data: UpdatePersonaDto = {
       ...value,
+      // Sin documento queda en null: la base permite varias personas sin documento
       numero_documento:
         value.numero_documento === undefined
           ? undefined
-          : normalizarDocumento(value.numero_documento),
+          : normalizarDocumento(value.numero_documento ?? '') || null,
       nombres: value.nombres?.trim(),
       apellidos: value.apellidos?.trim(),
       // undefined no cambia el campo; vacío o null lo borra
@@ -21,8 +22,8 @@ export class PersonaPipe implements PipeTransform {
       correo: value.correo === null ? null : value.correo?.toLowerCase(),
     };
 
-    if (data.numero_documento === '' || data.nombres === '' || data.apellidos === '') {
-      throw new BadRequestException('Documento, nombres y apellidos no pueden estar vacíos');
+    if (data.nombres === '') {
+      throw new BadRequestException('Los nombres no pueden estar vacíos');
     }
     if (data.tipo_documento_id !== undefined) {
       const tipo = await this.prisma.tipo_documento.findUnique({

@@ -6,6 +6,7 @@ import * as bcrypt from 'bcryptjs';
 import { JwtService } from './utils/jwt_generated.js';
 import { hashPassword } from './utils/hash_password.js';
 import { Rol } from './../../generated/prisma/enums.js';
+import { VERSION_POLITICA } from './utils/politica.js';
 
 @Injectable()
 export class AuthService {
@@ -20,27 +21,42 @@ export class AuthService {
 
     const handlePassword = await hashPassword(data.password)
 
-    const user = await this.prisma.usuario.create({
-      data: {
-        correo_login: data.email.toLowerCase(),
-        password_hash: handlePassword,
-        rol: Rol.RESIDENTE,
-        usuario_copropiedad: { create: { copropiedad_id: data.copropiedad_id } },
-        // Si la persona ya existe se enlaza, sin cambiar sus datos
-        persona: data.persona_id
-          ? { connect: { id: data.persona_id } }
-          : {
-              create: {
-                tipo_documento_id: data.tipo_documento_id,
-                numero_documento: data.numero_documento,
-                nombres: data.nombres,
-                apellidos: data.apellidos,
-                correo: data.email,
-                telefono: data.telefono,
+    const user = await this.prisma.$transaction(async (tx) => {
+      // La persona cargada sin documento lo deja al activar su cuenta
+      if (data.completar_documento) {
+        await tx.persona.update({
+          where: { id: data.persona_id },
+          data: {
+            tipo_documento_id: data.tipo_documento_id,
+            numero_documento: data.numero_documento,
+          },
+        });
+      }
+
+      return tx.usuario.create({
+        data: {
+          correo_login: data.email.toLowerCase(),
+          password_hash: handlePassword,
+          rol: Rol.RESIDENTE,
+          autorizacion_datos_en: new Date(),
+          version_politica: VERSION_POLITICA,
+          usuario_copropiedad: { create: { copropiedad_id: data.copropiedad_id } },
+          // Si la persona ya existe se enlaza, sin cambiar sus datos
+          persona: data.persona_id
+            ? { connect: { id: data.persona_id } }
+            : {
+                create: {
+                  tipo_documento_id: data.tipo_documento_id,
+                  numero_documento: data.numero_documento,
+                  nombres: data.nombres,
+                  apellidos: data.apellidos,
+                  correo: data.email,
+                  telefono: data.telefono,
+                },
               },
-            },
-      },
-      omit: { password_hash: true }, // no devolver el hash al cliente
+        },
+        omit: { password_hash: true }, // no devolver el hash al cliente
+    });
     });
 
     return { user }

@@ -6,7 +6,12 @@ import { RegisterDto } from '../dto/register.js';
 const MAX_SMALLINT = 32767; 
 
 
-export type Registro = RegisterDto & { copropiedad_id: number; persona_id?: number };
+// completar_documento: la persona la cargó la administradora sin documento y ahora lo escribe ella
+export type Registro = RegisterDto & {
+  copropiedad_id: number;
+  persona_id?: number;
+  completar_documento?: boolean;
+};
 
 /** Normaliza el registro y revisa contra la base. Corre después del ValidationPipe global. */
 @Injectable()
@@ -64,7 +69,19 @@ export class RegisterPipe implements PipeTransform<RegisterDto, Promise<Registro
       throw new ConflictException('El correo ya está registrado');
     }
     if (!persona) {
-      return data;
+      // Una persona cargada sin documento se activa por su correo
+      const precargada = await this.prisma.persona.findFirst({
+        where: {
+          correo: data.email,
+          numero_documento: null,
+          usuario: null,
+          unidad_persona: {
+            some: { fecha_fin: null, unidad: { copropiedad_id: copropiedad.id } },
+          },
+        },
+        select: { id: true },
+      });
+      return precargada ? { ...data, persona_id: precargada.id, completar_documento: true } : data;
     }
     if (persona.usuario) {
       throw new ConflictException('El documento ya está registrado');

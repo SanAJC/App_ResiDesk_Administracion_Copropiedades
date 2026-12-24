@@ -12,7 +12,7 @@ type Corte = {
 export type SaldoUnidad = {
   unidad_id: number;
   codigo: string;
-  contacto: { nombre: string; documento: string } | null;
+  contacto: { nombre: string; documento: string | null } | null;
   total: number;
   dias_mora: number;
 };
@@ -50,6 +50,9 @@ export type Reporte = {
     filas_validas: number;
     filas_con_error: number;
     unidades: number;
+    unidades_nuevas: number;
+    propietarios_nuevos: number;
+    propietarios_vinculados: number;
     total_valor: number;
   };
   vista_previa?: (ConceptoSaldo & { fila: number; codigo_unidad: string })[];
