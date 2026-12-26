@@ -1,0 +1,14 @@
+# ResiDesk — vistas
+- [x] Crear navegación y panel general en español.
+- [x] Crear vistas de copropiedades, cartera, reservas, recordatorios, solicitudes y asambleas.
+- [x] Crear portal de reservas para residentes y pantalla de acceso de referencia (demostrativos).
+- [x] Verificar navegación, reserva de ejemplo y presentación en escritorio y móvil.
+- [x] Ajustar menú lateral y cabecera al diseño original.
+- [x] Actualizar indicadores y gráficos con shadcn y área escalonada.
+- [x] Integrar el edificio aportado con difuminado y verificar escritorio y móvil.
+- [x] Rediseñar acceso y registro con edificio duplicado, perspectiva y esquinas de la referencia.
+- [x] Incluir código de copropiedad entregado por la administradora en el registro demostrativo.
+- [x] Verificar formularios y presentación en escritorio y móvil.
+- [x] Corregir acceso y registro para mostrar una única imagen continua dentro y fuera del marco.
+- [x] Separar el portal residente de la administración con navegación y reservas simplificadas.
+- [x] Verificar acceso, registro y reservas en escritorio y móvil.
