@@ -444,8 +444,6 @@ model usuario {
   activo                Boolean                 @default(true)
   ultimo_acceso         DateTime?               @db.Timestamptz(6)
   rol                   Rol
-  autorizacion_datos_en DateTime?               @db.Timestamptz(6)
-  version_politica      String?                 @db.VarChar(20)
   asamblea              asamblea[]
   carga_cartera         carga_cartera[]
   envio_lote            envio_lote[]

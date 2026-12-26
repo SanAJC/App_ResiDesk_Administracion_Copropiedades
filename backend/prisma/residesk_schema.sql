@@ -145,10 +145,7 @@ CREATE TABLE usuario (
     correo_login   varchar(120) NOT NULL,
     password_hash  text         NOT NULL,
     activo         boolean      NOT NULL DEFAULT true,
-    ultimo_acceso  timestamptz,
-    -- Autorización de tratamiento de datos (Ley 1581 de 2012); null en cuentas creadas por el equipo
-    autorizacion_datos_en timestamptz,
-    version_politica      varchar(20)
+    ultimo_acceso  timestamptz
 );
 CREATE UNIQUE INDEX uq_usuario_correo_login ON usuario (correo_login);  -- la app guarda el correo en minúsculas
 CREATE UNIQUE INDEX uq_usuario_persona ON usuario (persona_id);
@@ -181,6 +178,7 @@ CREATE TABLE usuario_copropiedad (
     PRIMARY KEY (usuario_id, copropiedad_id)
 );
 
+-- Autorización de tratamiento de datos (Ley 1581 de 2012): una fila por cada vez que la persona acepta o rechaza
 CREATE TABLE autorizacion_datos (
     id                integer      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     persona_id        integer      NOT NULL REFERENCES persona(id) ON DELETE CASCADE,

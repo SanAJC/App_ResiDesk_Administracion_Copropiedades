@@ -33,13 +33,11 @@ export class AuthService {
         });
       }
 
-      return tx.usuario.create({
+      const usuario = await tx.usuario.create({
         data: {
           correo_login: data.email.toLowerCase(),
           password_hash: handlePassword,
           rol: Rol.RESIDENTE,
-          autorizacion_datos_en: new Date(),
-          version_politica: VERSION_POLITICA,
           usuario_copropiedad: { create: { copropiedad_id: data.copropiedad_id } },
           // Si la persona ya existe se enlaza, sin cambiar sus datos
           persona: data.persona_id
@@ -56,7 +54,18 @@ export class AuthService {
               },
         },
         omit: { password_hash: true }, // no devolver el hash al cliente
-    });
+      });
+
+      // Queda constancia de lo que aceptó la persona (Ley 1581 de 2012)
+      await tx.autorizacion_datos.create({
+        data: {
+          persona_id: usuario.persona_id!,
+          version_politica: VERSION_POLITICA,
+          medio: 'web',
+          aceptada: true,
+        },
+      });
+      return usuario;
     });
 
     return { user }
