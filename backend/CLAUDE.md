@@ -82,6 +82,13 @@ Los valores fijos que usa la lógica van como enum (ej. `Rol`).
 - Permisos: `@Roles([Rol.ADMINISTRADOR])` en controlador o ruta; el guard es global. Sin decorador basta con estar autenticado.
 - El rol no limita los datos: cada servicio filtra por copropiedad (auxiliar) o por unidad (residente).
 
+## Límites de peticiones (`@nestjs/throttler`)
+
+- General en `AppModule`: 120 por minuto, por usuario si hay sesión y por IP si no. Responde 429 con «Demasiadas solicitudes…» y `Retry-After`.
+- Más estrictos (`src/common/limites.ts`): `login` y `register` 5 por minuto por IP, `refresh` 20, subidas de archivos 10. El webhook de Resend no se limita (se valida por firma).
+- Contadores en memoria (una sola instancia). Detrás de un proxy hay que poner `TRUST_PROXY` (número de proxies, ej. `1` en Railway); sin eso todos comparten la IP del proxy.
+- Una ruta nueva de subida de archivos lleva `@Throttle(LIMITE_ARCHIVOS)`.
+
 ## Logs (`src/common/logs/`)
 
 - Cada petición deja una línea (`HTTP`) con estado, duración, usuario y el mensaje de error. Nunca se registran cuerpos, contraseñas ni cookies.
@@ -215,4 +222,4 @@ Diferencias entre la propuesta y el modelo de datos:
 
 - Carga de cartera: solo se acepta `.xlsx` con nuestra plantilla (`.xls` y `.csv` no). Los Excel reales de las administradoras traen otro orden: la administradora pasa sus datos a la plantilla.
 - Script para crear la primera administradora: al final, con todos los módulos hechos.
-- De `auth`: límite de intentos de login, borrado de sesiones vencidas, pruebas `.spec.ts`.
+- De `auth`: bloqueo de cuenta tras intentos fallidos, borrado de sesiones vencidas, pruebas `.spec.ts`.

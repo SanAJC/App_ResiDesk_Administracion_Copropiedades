@@ -11,8 +11,11 @@ import type { RawBodyRequest } from '@nestjs/common';
 import type { Request } from 'express';
 import { MailError, MailService } from '../../mail/mail.service.js';
 import { WebhookService } from './webhook.service.js';
+import { SkipThrottle } from '@nestjs/throttler';
 
 // Pública: la protege la firma de Resend, comprobada sobre el cuerpo sin modificar
+// Resend reintenta y ya se valida por firma: no se limita
+@SkipThrottle()
 @Controller('recordatorios/webhook')
 export class WebhookController {
   constructor(

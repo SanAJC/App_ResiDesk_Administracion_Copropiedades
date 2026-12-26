@@ -31,6 +31,8 @@ import {
 import { DocumentoService } from './documento.service.js';
 import { OPCIONES_DOCUMENTO } from './utils/documento.js';
 import { Accion } from '../../common/logs/accion.decorator.js';
+import { Throttle } from '@nestjs/throttler';
+import { LIMITE_ARCHIVOS } from '../../common/limites.js';
 
 const idPipe = new IdPipe(MAX_INT);
 
@@ -85,6 +87,7 @@ export class AsambleaController {
 
   @Accion('Documento de asamblea subido')
   @Post(':id/documentos')
+  @Throttle(LIMITE_ARCHIVOS)
   @UseInterceptors(FileInterceptor('archivo', OPCIONES_DOCUMENTO))
   subirDocumento(
     @Param('copropiedadId', idPipe) copropiedadId: number,

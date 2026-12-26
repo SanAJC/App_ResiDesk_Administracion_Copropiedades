@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { createObserveModule } from '@nestjs/observe';
 import { StorageModule } from '@nestjs/storage';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { DatabaseModule } from './database/database.module.js';
 import { MailModule } from './mail/mail.module.js';
 import { storageOptions } from './storage/storage.options.js';
@@ -22,13 +24,16 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
   imports: [
-    // Distributed tracing, auto-correlated logs, request/job metrics, error
-    // telemetry, alarms, and more — out of the box. Sign up at https://observe.nestjs.com,
-    // then run `npx @nestjs/observe link` to write your key pair into .env.
     ObserveModule.forRoot({
       appKey: process.env.OBSERVE_APP_KEY ?? 'YOUR_APP_KEY',
       appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
       serviceId: 'backend',
+    }),
+    // Límite general: por usuario si hay sesión (AuthMiddleware corre antes que los guards) o por IP
+    ThrottlerModule.forRoot({
+      throttlers: [{ ttl: 60_000, limit: 120 }],
+      getTracker: (req) => (req.user ? `usuario:${req.user.userId}` : `ip:${req.ip}`),
+      errorMessage: 'Demasiadas solicitudes, intenta de nuevo en un momento',
     }),
     DatabaseModule,
     MailModule,
@@ -46,5 +51,6 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     NotificacionesModule,
     PanelModule,
   ],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

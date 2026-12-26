@@ -26,6 +26,8 @@ import { CreateCopropiedadDto, UpdateCopropiedadDto } from './dto/copropiedad.js
 import { CopropiedadPipe } from './pipes/copropiedad.pipe.js';
 import { OPCIONES_LOGO } from './utils/logo.js';
 import { Accion } from '../../common/logs/accion.decorator.js';
+import { Throttle } from '@nestjs/throttler';
+import { LIMITE_ARCHIVOS } from '../../common/limites.js';
 
 // @Roles va en cada ruta porque la del logo es pública
 @Controller('copropiedad')
@@ -83,6 +85,7 @@ export class CopropiedadController {
   @Accion('Logo de copropiedad cambiado')
   @Roles([Rol.ADMINISTRADOR])
   @Post(':id/logo')
+  @Throttle(LIMITE_ARCHIVOS)
   @UseInterceptors(FileInterceptor('logo', OPCIONES_LOGO))
   updateLogo(
     @Param('id', new IdPipe(MAX_INT)) id: number,

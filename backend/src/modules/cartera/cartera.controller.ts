@@ -22,6 +22,8 @@ import { MAX_INT } from '../catalogos/utils/limites.js';
 import { CarteraService } from './cartera.service.js';
 import { OPCIONES_CARGA } from './utils/subida.js';
 import { Accion } from '../../common/logs/accion.decorator.js';
+import { Throttle } from '@nestjs/throttler';
+import { LIMITE_ARCHIVOS } from '../../common/limites.js';
 
 const idPipe = new IdPipe(MAX_INT);
 
@@ -45,6 +47,7 @@ export class CarteraController {
 
   @Accion('Cartera cargada para revisión')
   @Post('copropiedad/:copropiedadId/cartera/cargas')
+  @Throttle(LIMITE_ARCHIVOS)
   @UseInterceptors(FileInterceptor('archivo', OPCIONES_CARGA))
   subir(
     @Param('copropiedadId', idPipe) copropiedadId: number,

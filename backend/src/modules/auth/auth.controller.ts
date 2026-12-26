@@ -6,6 +6,8 @@ import { RegisterDto } from './dto/register.js';
 import { type Registro, RegisterPipe } from './pipes/register.pipe.js';
 import { clearAuthCookies, REFRESH_COOKIE, setAuthCookies } from './utils/cookies.js';
 import { Accion } from '../../common/logs/accion.decorator.js';
+import { LIMITE_ACCESO, LIMITE_RENOVAR } from '../../common/limites.js';
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('auth')
 export class AuthController {
@@ -17,6 +19,7 @@ export class AuthController {
   }
 
   @Accion('Cuenta registrada')
+  @Throttle(LIMITE_ACCESO)
   @Post('register')
   register(@Body(RegisterPipe) data: RegisterDto) {
     // RegisterPipe ya añadió la copropiedad del código
@@ -24,6 +27,7 @@ export class AuthController {
   }
 
   @Accion('Inicio de sesión')
+  @Throttle(LIMITE_ACCESO)
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(@Body() data: LoginDto, @Res({ passthrough: true }) res: Response) {
@@ -32,6 +36,7 @@ export class AuthController {
     return { user };
   }
 
+  @Throttle(LIMITE_RENOVAR)
   @Post('refresh')
   @HttpCode(HttpStatus.NO_CONTENT)
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
