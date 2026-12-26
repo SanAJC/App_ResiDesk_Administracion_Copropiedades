@@ -111,6 +111,10 @@ src/
 
 - Copropiedades, unidades, personas, vínculos, cartera (también «Mi estado de cuenta») y reservas, solicitudes, asambleas (administración y residente), recordatorios y panel general ya usan la API (`CopropiedadesContext`, solo en rutas de administración). `DemoProvider` ya no tiene datos de ejemplo: solo guarda la copropiedad elegida en el filtro.
 
+# Despliegue
+
+Railway, servicio `frontend` (carpeta raíz `frontend`, ver `railway.json`). Sitio estático: variables del servicio `RAILPACK_SPA_OUTPUT_DIR=dist` (sirve `dist` con vuelta a `index.html` para las rutas de React) y `VITE_API_URL=https://api.residesk.store` (se lee al compilar; si cambia hay que volver a desplegar). Dominio `app.residesk.store`.
+
 # Pendiente por definir
 
 - Si se sigue editando en Lovable (afecta cómo se trabaja con git).
