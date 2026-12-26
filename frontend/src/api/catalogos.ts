@@ -3,17 +3,28 @@ import type { Opcion } from "@/types/catalogo";
 import type { Ciudad } from "@/types/copropiedad";
 import { api } from "./cliente";
 
-export const listarTiposDocumento = (signal?: AbortSignal) =>
-  api<TipoDocumento[]>("/catalogos/tipo-documento", { signal });
+// Los catálogos casi no cambian: se piden una vez por carga de la página y se comparten.
+// La petición no lleva `signal`: la comparten varios componentes y uno no debe cancelarla.
+const guardados = new Map<string, Promise<unknown>>();
 
-export const listarCiudades = (signal?: AbortSignal) =>
-  api<Ciudad[]>("/catalogos/ciudad", { signal });
+function catalogo<T>(ruta: string) {
+  let pedido = guardados.get(ruta) as Promise<T> | undefined;
+  if (!pedido) {
+    pedido = api<T>(ruta);
+    guardados.set(ruta, pedido);
+    // Si falla no se guarda: el próximo intento vuelve a pedirlo
+    pedido.catch(() => guardados.delete(ruta));
+  }
+  return pedido;
+}
 
-export const listarTiposUnidad = (signal?: AbortSignal) =>
-  api<Opcion[]>("/catalogos/tipo-unidad", { signal });
+export const listarTiposDocumento = () => catalogo<TipoDocumento[]>("/catalogos/tipo-documento");
 
-export const listarTiposVinculo = (signal?: AbortSignal) =>
-  api<Opcion[]>("/catalogos/tipo-vinculo", { signal });
+export const listarCiudades = () => catalogo<Ciudad[]>("/catalogos/ciudad");
 
-export const listarCategoriasSolicitud = (signal?: AbortSignal) =>
-  api<Opcion[]>("/catalogos/categoria-solicitud", { signal });
+export const listarTiposUnidad = () => catalogo<Opcion[]>("/catalogos/tipo-unidad");
+
+export const listarTiposVinculo = () => catalogo<Opcion[]>("/catalogos/tipo-vinculo");
+
+export const listarCategoriasSolicitud = () =>
+  catalogo<Opcion[]>("/catalogos/categoria-solicitud");

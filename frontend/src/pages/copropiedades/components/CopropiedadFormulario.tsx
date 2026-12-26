@@ -38,7 +38,7 @@ export function CopropiedadFormulario({ inicial, accion, onGuardar, children }: 
 
   useEffect(() => {
     const control = new AbortController();
-    listarCiudades(control.signal)
+    listarCiudades()
       .then(setCiudades)
       .catch((e: { message: string }) => {
         if (!control.signal.aborted) setError("ciudad_id", { message: e.message });

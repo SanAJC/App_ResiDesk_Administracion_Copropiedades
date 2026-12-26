@@ -11,7 +11,7 @@ export function DocumentTypeSelect({ error, ...select }: Props) {
 
   useEffect(() => {
     const control = new AbortController();
-    listarTiposDocumento(control.signal)
+    listarTiposDocumento()
       .then(setTipos)
       .catch((e: Error) => {
         if (!control.signal.aborted) setFallo(e.message);
