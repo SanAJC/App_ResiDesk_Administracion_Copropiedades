@@ -168,7 +168,7 @@ export class EnvioAutomaticoService {
             select: {
               copropiedad_id: true,
               copropiedad: {
-                select: { nombre: true, logo_url: true, direccion: true, telefono: true, correo: true },
+                select: { nombre: true, direccion: true, telefono: true, correo: true },
               },
             },
           },

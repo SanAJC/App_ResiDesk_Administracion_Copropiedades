@@ -1,5 +1,6 @@
 import { DatosCopropiedad, envolver } from './layout.js';
 import { escaparHtml } from './formato.js';
+import { AMARILLO, GRIS, NEGRO } from './layout.js';
 
 // Datos que cambian en cada correo; el texto de la plantilla es fijo
 export type DatosCorreo = {
@@ -14,10 +15,10 @@ const FUENTE = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Ari
 function fila(etiqueta: string, valor: string, grande = false) {
   return `
       <tr>
-        <td style="padding:6px 0;font-family:${FUENTE};font-size:13px;line-height:18px;color:#64748B;">${etiqueta}</td>
+        <td style="padding:6px 0;font-family:${FUENTE};font-size:13px;line-height:18px;color:${GRIS};">${etiqueta}</td>
       </tr>
       <tr>
-        <td style="padding:0 0 10px 0;font-family:${FUENTE};font-size:${grande ? '26px' : '16px'};line-height:${grande ? '32px' : '22px'};font-weight:700;color:${grande ? '#1E40AF' : '#0F172A'};">${valor}</td>
+        <td style="padding:0 0 10px 0;font-family:${FUENTE};font-size:${grande ? '26px' : '16px'};line-height:${grande ? '32px' : '22px'};font-weight:700;color:${NEGRO};">${valor}</td>
       </tr>`;
 }
 
@@ -32,7 +33,7 @@ export function componerRecordatorio(copropiedad: DatosCopropiedad, datos: Datos
 
   const cuerpo = `<p style="margin:0 0 16px 0;">Hola ${nombre},</p>
 <p style="margin:0 0 20px 0;">Te recordamos que, a la fecha de corte del ${fecha}, tu unidad tiene un saldo pendiente con la administración.</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F1F5FF;border:1px solid #DCE3F0;border-left:4px solid #1E40AF;border-radius:8px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#FDF8D2;border:1px solid #F0E9B0;border-left:4px solid ${AMARILLO};border-radius:8px;">
   <tr>
     <td style="padding:14px 20px 4px 20px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${fila('Unidad', unidad)}${fila('Valor adeudado', valor, true)}${fila('Fecha de corte', fecha)}

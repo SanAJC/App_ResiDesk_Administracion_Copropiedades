@@ -152,7 +152,7 @@ Implementado (`src/modules/reservas`): zonas, horarios, bloqueos, disponibilidad
 
 ## Módulo 4: Recordatorios de pago por correo (`recordatorios`)
 
-- Plantilla única y fija (no gestionable, decisión del usuario): `src/modules/recordatorios/utils/plantilla.ts`, con el logo de la copropiedad. Sin CRUD de plantillas.
+- Plantilla única y fija (no gestionable, decisión del usuario): `src/modules/recordatorios/utils/plantilla.ts`, con el logo y los colores de ResiDesk (el logo va incrustado en el correo con `cid:`, por `MailService`, porque una URL local no carga en Gmail) y el nombre de la copropiedad. Sin CRUD de plantillas.
 - Variables por correo: nombre, unidad, valor adeudado y fecha de corte.
 - Programación configurable: antes del vencimiento, al vencer y por tramos de mora (30, 60, 90 días).
 - Envío manual a un grupo (ej. todos los morosos de una torre).
