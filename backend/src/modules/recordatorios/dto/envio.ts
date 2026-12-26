@@ -43,6 +43,28 @@ export class CreateEnvioDto {
   unidad_ids?: number[];
 }
 
+// Filtro de la vista previa: llega en la URL, por eso los números se convierten
+export class FiltroVistaPreviaDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(MAX_INT)
+  dias_mora_desde?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(MAX_INT)
+  dias_mora_hasta?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  prefijo?: string;
+}
+
 export class PaginaDto {
   @IsOptional()
   @Type(() => Number)

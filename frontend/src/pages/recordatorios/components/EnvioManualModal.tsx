@@ -19,6 +19,7 @@ export function EnvioManualModal({ copropiedadId, onClose, onEnviado }: Props) {
       description="Recordatorio de pago por correo"
       open
       onClose={onClose}
+      className="sm:max-w-xl"
     >
       {!resultado ? (
         <EnvioFormulario

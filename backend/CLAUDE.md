@@ -162,7 +162,7 @@ Implementado (`src/modules/reservas`): zonas, horarios, bloqueos, disponibilidad
 - Plantilla única y fija (no gestionable, decisión del usuario): `src/modules/recordatorios/utils/plantilla.ts`, con el logo y los colores de ResiDesk (el logo va incrustado en el correo con `cid:`, por `MailService`, porque una URL local no carga en Gmail) y el nombre de la copropiedad. Sin CRUD de plantillas.
 - Variables por correo: nombre, unidad, valor adeudado y fecha de corte.
 - Programación configurable: antes del vencimiento, al vencer y por tramos de mora (30, 60, 90 días).
-- Envío manual a un grupo (ej. todos los morosos de una torre).
+- Envío manual a un grupo (ej. todos los morosos de una torre): primero `GET /copropiedad/:id/recordatorios/envios/vista-previa?dias_mora_desde&dias_mora_hasta&prefijo` (mismo filtro, no envía ni guarda nada) devuelve cada unidad en mora con su propietario, correo y deuda; la administradora desmarca las que no quiere y el envío (`POST .../envios`) lleva `unidad_ids` con las elegidas.
 - Registro de cada envío: entregado, rebotado, abierto.
 - Envíos solo en horarios y frecuencias permitidos para cobros (Ley 2300 de 2023; por validar con un abogado si aplica a cuotas de administración).
 - Envío por API (Resend o SendGrid). No usar SMTP: el plan Hobby de Railway no lo permite.

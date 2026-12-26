@@ -6,6 +6,7 @@ import type {
   ReglaDatos,
   ResultadoEnvio,
   ResumenEnvios,
+  VistaPreviaEnvio,
 } from "@/types/recordatorio";
 import { api } from "./cliente";
 
@@ -25,6 +26,17 @@ export const borrarRegla = (copropiedadId: number, id: number) =>
 
 export const enviarRecordatorios = (copropiedadId: number, datos: EnvioDatos) =>
   api<ResultadoEnvio>(`${ruta(copropiedadId)}/envios`, { metodo: "POST", cuerpo: datos });
+
+export function vistaPreviaEnvio(copropiedadId: number, filtro: EnvioDatos) {
+  const consulta = new URLSearchParams({ dias_mora_desde: String(filtro.dias_mora_desde) });
+  if (filtro.dias_mora_hasta !== null) {
+    consulta.set("dias_mora_hasta", String(filtro.dias_mora_hasta));
+  }
+  if (filtro.prefijo) {
+    consulta.set("prefijo", filtro.prefijo);
+  }
+  return api<VistaPreviaEnvio>(`${ruta(copropiedadId)}/envios/vista-previa?${consulta}`);
+}
 
 export const listarEnvios = (copropiedadId: number, pagina: number, signal?: AbortSignal) =>
   api<PaginaLotes>(`${ruta(copropiedadId)}/envios?pagina=${pagina}`, { signal });

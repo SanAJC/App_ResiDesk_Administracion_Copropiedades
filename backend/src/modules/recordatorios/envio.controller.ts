@@ -4,7 +4,7 @@ import { Rol } from '../../generated/prisma/enums.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { IdPipe } from '../catalogos/pipes/id.pipe.js';
 import { MAX_INT } from '../catalogos/utils/limites.js';
-import { CreateEnvioDto, FiltroResumenDto, PaginaDto } from './dto/envio.js';
+import { CreateEnvioDto, FiltroResumenDto, FiltroVistaPreviaDto, PaginaDto } from './dto/envio.js';
 import { EnvioService } from './envio.service.js';
 import { Accion } from '../../common/logs/accion.decorator.js';
 
@@ -24,6 +24,15 @@ export class EnvioController {
   ) {
     // req.user lo deja AuthMiddleware
     return this.envioService.crearManual(copropiedadId, req.user!.userId, data);
+  }
+
+  // Solo consulta: muestra a quién llegaría un envío con ese filtro
+  @Get('copropiedad/:copropiedadId/recordatorios/envios/vista-previa')
+  vistaPrevia(
+    @Param('copropiedadId', idPipe) copropiedadId: number,
+    @Query() filtro: FiltroVistaPreviaDto,
+  ) {
+    return this.envioService.vistaPrevia(copropiedadId, filtro);
   }
 
   @Get('copropiedad/:copropiedadId/recordatorios/envios')

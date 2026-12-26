@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service.js';
-import { hoy } from '../persona/utils/fecha.js';
+import { aTexto, hoy } from '../persona/utils/fecha.js';
 
 // Con una cartera más vieja se podría cobrar a quien ya pagó
 export const CARTERA_MAX_DIAS = 35;
@@ -18,6 +18,17 @@ type Mora = { desde: number; hasta?: number | null };
 
 export type Destinatario = { persona_id: number; correo_destino: string };
 
+// Una unidad en mora con su propietario principal (nombre y correo en null si no los tiene)
+export type DetalleMoroso = {
+  unidad_id: number;
+  codigo: string;
+  persona_id: number | null;
+  nombre: string | null;
+  correo: string | null;
+  total: number;
+  dias_mora: number;
+};
+
 export type Busqueda =
   | { error: 'sin_cartera' | 'sin_morosos' | 'desactualizada'; destinatarios?: undefined }
   | {
@@ -25,6 +36,8 @@ export type Busqueda =
       destinatarios: Destinatario[];
       sin_correo: string[];
       sin_propietario: string[];
+      fecha_corte: string;
+      detalle: DetalleMoroso[];
     };
 
 /** Quién debe y a quién escribirle, calculado con la última carga de cada copropiedad. */
@@ -106,10 +119,11 @@ export class MorososService {
         ...(filtros.prefijo && { codigo: { startsWith: filtros.prefijo } }),
       },
       select: {
+        id: true,
         codigo: true,
         unidad_persona: {
           where: { es_principal: true, fecha_fin: null },
-          select: { persona: { select: { id: true, correo: true } } },
+          select: { persona: { select: { id: true, nombres: true, apellidos: true, correo: true } } },
         },
       },
       orderBy: { codigo: 'asc' },
@@ -132,7 +146,27 @@ export class MorososService {
       }
     }
 
-    return { destinatarios: [...destinatarios.values()], sin_correo, sin_propietario };
+    const detalle = unidades.map((unidad) => {
+      const persona = unidad.unidad_persona[0]?.persona;
+      const saldo = saldos.get(unidad.id)!;
+      return {
+        unidad_id: unidad.id,
+        codigo: unidad.codigo,
+        persona_id: persona?.id ?? null,
+        nombre: persona ? `${persona.nombres} ${persona.apellidos}`.trim() : null,
+        correo: persona?.correo ?? null,
+        total: saldo.total,
+        dias_mora: saldo.mora,
+      };
+    });
+
+    return {
+      destinatarios: [...destinatarios.values()],
+      sin_correo,
+      sin_propietario,
+      fecha_corte: aTexto(vigente.fecha_corte),
+      detalle,
+    };
   }
 
   /**

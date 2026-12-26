@@ -22,6 +22,25 @@ export type EnvioDatos = {
   dias_mora_desde: number;
   dias_mora_hasta: number | null;
   prefijo?: string;
+  /** Solo estas unidades; sin esto, todas las que cumplen el filtro. */
+  unidad_ids?: number[];
+};
+
+/** Una unidad en mora con su propietario principal; nombre y correo null si no los tiene. */
+export type UnidadEnMora = {
+  unidad_id: number;
+  codigo: string;
+  persona_id: number | null;
+  nombre: string | null;
+  correo: string | null;
+  total: number;
+  dias_mora: number;
+};
+
+export type VistaPreviaEnvio = {
+  /** AAAA-MM-DD de la cartera que se usaría. */
+  fecha_corte: string;
+  unidades: UnidadEnMora[];
 };
 
 export type ResultadoEnvio = {

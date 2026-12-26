@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { PrismaService } from '../../database/prisma.service.js';
 import { EstadoEnvio } from '../../generated/prisma/enums.js';
 import { MailService } from '../../mail/mail.service.js';
-import { CreateEnvioDto } from './dto/envio.js';
+import { CreateEnvioDto, FiltroVistaPreviaDto } from './dto/envio.js';
 import { MorososService } from './morosos.service.js';
 import { enBogota } from './utils/tiempo.js';
 
@@ -27,6 +27,34 @@ export class EnvioService {
 
   /** Envío manual: deja los correos en cola; salen en el siguiente ciclo, respetando los topes. */
   async crearManual(copropiedad_id: number, usuario_id: number, data: CreateEnvioDto) {
+    const resultado = await this.buscarMorosos(copropiedad_id, data);
+    if (resultado.destinatarios.length === 0) {
+      throw new ConflictException(
+        'Ninguna de las unidades tiene un propietario principal con correo',
+      );
+    }
+
+    const lote = await this.crearLote({
+      copropiedad_id,
+      creado_por: usuario_id,
+      destinatarios: resultado.destinatarios,
+    });
+    return {
+      lote_id: lote.id,
+      destinatarios: resultado.destinatarios.length,
+      sin_correo: resultado.sin_correo,
+      sin_propietario: resultado.sin_propietario,
+    };
+  }
+
+  /** Lo que se enviaría con ese filtro, sin enviar ni guardar nada: la unidad, su propietario y su deuda. */
+  async vistaPrevia(copropiedad_id: number, filtro: FiltroVistaPreviaDto) {
+    const { fecha_corte, detalle } = await this.buscarMorosos(copropiedad_id, filtro);
+    return { fecha_corte, unidades: detalle };
+  }
+
+  // Valida el filtro y busca los morosos; la vista previa y el envío usan la misma búsqueda
+  private async buscarMorosos(copropiedad_id: number, data: CreateEnvioDto) {
     await this.validarCopropiedad(copropiedad_id);
     if (data.dias_mora_hasta != null && data.dias_mora_hasta < (data.dias_mora_desde ?? 1)) {
       throw new BadRequestException('dias_mora_hasta no puede ser menor que dias_mora_desde');
@@ -47,23 +75,7 @@ export class EnvioService {
         }[resultado.error],
       );
     }
-    if (resultado.destinatarios.length === 0) {
-      throw new ConflictException(
-        'Ninguna de las unidades tiene un propietario principal con correo',
-      );
-    }
-
-    const lote = await this.crearLote({
-      copropiedad_id,
-      creado_por: usuario_id,
-      destinatarios: resultado.destinatarios,
-    });
-    return {
-      lote_id: lote.id,
-      destinatarios: resultado.destinatarios.length,
-      sin_correo: resultado.sin_correo,
-      sin_propietario: resultado.sin_propietario,
-    };
+    return resultado;
   }
 
   // El lote y sus correos pendientes se guardan en una sola operación

@@ -1,22 +1,26 @@
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { enviarRecordatorios } from "@/api/recordatorios";
+import { vistaPreviaEnvio } from "@/api/recordatorios";
 import { Field } from "@/components/common/Field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { envioSchema, type EnvioForm } from "@/lib/recordatorio-schema";
-import { rangoMora } from "@/lib/recordatorio";
-import type { ResultadoEnvio } from "@/types/recordatorio";
+import type { EnvioDatos, ResultadoEnvio, VistaPreviaEnvio } from "@/types/recordatorio";
+import { VistaPreviaEnvio as ListaDestinatarios } from "./VistaPreviaEnvio";
 
 type Props = {
   copropiedadId: number;
   onEnviado: (resultado: ResultadoEnvio) => void;
 };
 
+const AYUDA = "text-xs text-muted-foreground";
+
 export function EnvioFormulario({ copropiedadId, onEnviado }: Props) {
-  // Lo ya revisado, esperando el segundo clic: un envío en cola no se puede cancelar
-  const [porConfirmar, setPorConfirmar] = useState<EnvioForm | null>(null);
+  // Paso 2: lo que dio la vista previa, con el filtro que la generó
+  const [revision, setRevision] = useState<{ previa: VistaPreviaEnvio; filtro: EnvioDatos } | null>(
+    null,
+  );
   const {
     register,
     handleSubmit,
@@ -27,53 +31,55 @@ export function EnvioFormulario({ copropiedadId, onEnviado }: Props) {
     defaultValues: { desde: "1", hasta: "", prefijo: "" },
   });
 
-  const enviar = handleSubmit(async (v) => {
-    if (!porConfirmar) {
-      setPorConfirmar(v);
-      return;
-    }
+  const revisar = handleSubmit(async (v) => {
+    const filtro: EnvioDatos = {
+      dias_mora_desde: Number(v.desde),
+      dias_mora_hasta: v.hasta === "" ? null : Number(v.hasta),
+      ...(v.prefijo && { prefijo: v.prefijo }),
+    };
     try {
-      onEnviado(
-        await enviarRecordatorios(copropiedadId, {
-          dias_mora_desde: Number(v.desde),
-          dias_mora_hasta: v.hasta === "" ? null : Number(v.hasta),
-          ...(v.prefijo && { prefijo: v.prefijo }),
-        }),
-      );
+      setRevision({ previa: await vistaPreviaEnvio(copropiedadId, filtro), filtro });
     } catch (error) {
-      setPorConfirmar(null);
       setError("root", { message: (error as Error).message });
     }
   });
 
-  const campo = (nombre: keyof EnvioForm, etiqueta: string) => (
-    <Field label={etiqueta}>
-      <Input {...register(nombre)} />
-      {errors[nombre] && <small className="text-destructive">{errors[nombre].message}</small>}
-    </Field>
-  );
+  if (revision) {
+    return (
+      <ListaDestinatarios
+        copropiedadId={copropiedadId}
+        previa={revision.previa}
+        filtro={revision.filtro}
+        onVolver={() => setRevision(null)}
+        onEnviado={onEnviado}
+      />
+    );
+  }
 
   return (
-    <form className="form-grid" onSubmit={enviar} onChange={() => setPorConfirmar(null)} noValidate>
+    <form className="form-grid" onSubmit={revisar} noValidate>
+      <p className={AYUDA}>
+        Se usa la mora de cada unidad según la última cartera cargada. Antes de enviar verás a quién
+        llegaría y podrás quitar unidades.
+      </p>
       <div className="grid grid-cols-2 gap-3">
-        {campo("desde", "Mora desde (días)")}
-        {campo("hasta", "Mora hasta (opcional)")}
+        <Field label="Mora desde (días)">
+          <Input {...register("desde")} />
+          {errors.desde && <small className="text-destructive">{errors.desde.message}</small>}
+        </Field>
+        <Field label="Mora hasta (opcional)">
+          <Input {...register("hasta")} />
+          {errors.hasta && <small className="text-destructive">{errors.hasta.message}</small>}
+        </Field>
       </div>
-      {campo("prefijo", "Solo unidades cuyo código empiece por (opcional)")}
-      {porConfirmar && (
-        <p role="alert" className="notice">
-          Se enviará a:{" "}
-          {rangoMora(
-            Number(porConfirmar.desde),
-            porConfirmar.hasta === "" ? null : Number(porConfirmar.hasta),
-          ).toLowerCase()}
-          {porConfirmar.prefijo && `, unidades «${porConfirmar.prefijo.toUpperCase()}…»`}. No se
-          puede cancelar después.
-        </p>
-      )}
+      <Field label="Código de unidad (opcional)">
+        <Input {...register("prefijo")} placeholder="Ej.: T2-" />
+        <small className={AYUDA}>Solo unidades cuyo código empiece así, por ejemplo una torre.</small>
+        {errors.prefijo && <small className="text-destructive">{errors.prefijo.message}</small>}
+      </Field>
       {errors.root && <p className="text-sm text-destructive">{errors.root.message}</p>}
       <Button type="submit" disabled={isSubmitting}>
-        {isSubmitting ? "Preparando…" : porConfirmar ? "Confirmar envío" : "Revisar envío"}
+        {isSubmitting ? "Buscando…" : "Ver destinatarios"}
       </Button>
     </form>
   );
