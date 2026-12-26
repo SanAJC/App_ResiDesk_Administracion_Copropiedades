@@ -207,7 +207,14 @@ Implementado con Resend (SDK `resend`, `src/mail/`). Variables de entorno, que p
 
 ## Despliegue
 
-Railway (plan Hobby).
+Railway (plan Hobby), un servicio por carpeta: `backend` y `frontend`, cada uno con su `railway.json`.
+
+- Back: el build corre `prisma generate` (el cliente en `src/generated` no está en git) y luego `nest build`. Una sola réplica, por el cron de recordatorios y el Volume.
+- Archivos subidos: Volume montado en `/data` y `STORAGE_ROOT=/data/uploads`; sin Volume se pierden en cada despliegue.
+- Dominios: front `app.residesk.store` y back `api.residesk.store`. Deben ser del mismo sitio, porque la cookie es `SameSite=Lax`.
+- Variables: ver `.env.example`. El esquema (`prisma/residesk_schema.sql`) se carga a mano una vez en la base de Railway; `DATABASE_URL` lleva `?schema=residesk`.
+- Webhook de Resend: `https://api.residesk.store/recordatorios/webhook/resend`.
+- Regla sobre la base de producción: solo con confirmación expresa del usuario en cada paso, y todo cambio con respaldo y reversa.
 
 ## Pendiente por definir (preguntar antes de implementar)
 
