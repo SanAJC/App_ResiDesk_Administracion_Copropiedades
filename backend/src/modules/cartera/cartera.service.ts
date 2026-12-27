@@ -239,7 +239,20 @@ export class CarteraService {
         this.prisma.concepto_cobro.findMany(),
         this.prisma.unidad_persona.findMany({
           where: { es_principal: true, fecha_fin: null, unidad: { copropiedad_id } },
-          select: { unidad_id: true, persona: { select: { numero_documento: true } } },
+          select: {
+            unidad_id: true,
+            persona: {
+              select: {
+                id: true,
+                tipo_documento_id: true,
+                numero_documento: true,
+                nombres: true,
+                apellidos: true,
+                correo: true,
+                telefono: true,
+              },
+            },
+          },
         }),
         this.prisma.tipo_documento.findMany({ select: { id: true, codigo: true } }),
         this.prisma.tipo_unidad.findFirst({ select: { id: true }, orderBy: { id: 'asc' } }),
@@ -284,7 +297,7 @@ export class CarteraService {
 
     const registro = planificarRegistro(
       resultado.saldos,
-      new Set(principales.map((p) => p.unidad_id)),
+      new Map(principales.map((p) => [p.unidad_id, p.persona])),
       existentes,
     );
 
@@ -301,7 +314,7 @@ export class CarteraService {
 
   /** Crea lo que el archivo trae nuevo (unidades y propietarios). Devuelve el id de cada unidad. */
   private async registrar(tx: Prisma.TransactionClient, copropiedad_id: number, analisis: Analisis) {
-    const { unidades_nuevas, personas_nuevas, vinculos } = analisis.registro;
+    const { unidades_nuevas, personas_nuevas, vinculos, completar } = analisis.registro;
     const ids = new Map(analisis.ids_unidad);
 
     if (unidades_nuevas.length > 0) {
@@ -337,6 +350,13 @@ export class CarteraService {
       });
     }
 
+    // Cada persona recibe sus propios datos: no hay un valor común para un updateMany
+    await Promise.all(
+      completar.map((c) =>
+        tx.persona.update({ where: { id: c.persona_id }, data: c.datos, select: { id: true } }),
+      ),
+    );
+
     return ids;
   }
 
@@ -350,6 +370,7 @@ export class CarteraService {
         unidades_nuevas: analisis.registro.unidades_nuevas.length,
         propietarios_nuevos: analisis.registro.personas_nuevas.length,
         propietarios_vinculados: analisis.registro.vinculos.length,
+        propietarios_completados: analisis.registro.completar.length,
         total_valor: centavos / 100,
       },
       vista_previa: analisis.saldos.slice(0, FILAS_VISTA_PREVIA).map(({ fila, codigo_unidad, concepto, valor, dias_mora }) => ({
