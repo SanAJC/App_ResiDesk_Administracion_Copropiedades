@@ -27,13 +27,14 @@ export class PanelService {
     }
     const ids = copropiedades.map((copropiedad) => copropiedad.id);
 
-    const [unidades, conCuenta] = await Promise.all([
+    // Con correo = su propietario principal vigente tiene correo, igual que al enviar recordatorios
+    const [unidades, conCorreo] = await Promise.all([
       this.prisma.unidad.count({ where: { copropiedad_id: { in: ids } } }),
       this.prisma.unidad.count({
         where: {
           copropiedad_id: { in: ids },
           unidad_persona: {
-            some: { fecha_fin: null, persona: { usuario: { activo: true } } },
+            some: { es_principal: true, fecha_fin: null, persona: { correo: { not: null } } },
           },
         },
       }),
@@ -48,7 +49,8 @@ export class PanelService {
     return {
       copropiedades: ids.length,
       unidades,
-      porcentaje_con_cuenta: porcentaje(conCuenta, unidades),
+      unidades_con_correo: conCorreo,
+      porcentaje_con_correo: porcentaje(conCorreo, unidades),
       cartera,
       reservas,
       solicitudes,

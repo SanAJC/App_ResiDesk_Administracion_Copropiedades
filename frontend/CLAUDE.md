@@ -100,7 +100,7 @@ src/
 - Asambleas: incluyen vista del residente y confirmación de asistencia por unidad. La anticipación de 15 días de una ordinaria es solo advertencia.
 - Notificaciones push (solo asambleas): el residente las activa en `/residente/asambleas` (`lib/push.ts`); al cerrar sesión se borra la suscripción. En celular exigen HTTPS y en iPhone la app instalada.
 - Panel general, filtrable por copropiedad:
-  - Copropiedades activas y unidades; % de unidades con residente con cuenta.
+  - Copropiedades activas y unidades; unidades con correo para recordatorios (su propietario principal tiene correo) y su %.
   - Saldo en mora; % de unidades en mora y fecha de corte, con alerta si pasa de 35 días.
   - Reservas aprobadas en los próximos 7 días y pendientes de aprobar.
   - Solicitudes abiertas, sin ver y % cerradas del mes.

@@ -36,7 +36,8 @@ export type AsambleaProxima = {
 export type Panel = {
   copropiedades: number;
   unidades: number;
-  porcentaje_con_cuenta: number | null;
+  unidades_con_correo: number;
+  porcentaje_con_correo: number | null;
   cartera: CarteraPanel;
   reservas: { aprobadas_semana: number; pendientes: number; proximas: ReservaProxima[] };
   solicitudes: { abiertas: number; sin_ver: number; porcentaje_cerradas_mes: number | null };
