@@ -194,7 +194,7 @@ Implementado con Resend (SDK `resend`, `src/mail/`). Variables de entorno, que p
 
 ## Panel general (`panel`)
 
-- `GET /panel?copropiedadId=` (solo administradora; sin copropiedad suma las activas): unidades y % con residente con cuenta, cartera, reservas, solicitudes y próxima asamblea.
+- `GET /panel?copropiedadId=` (solo administradora; sin copropiedad suma las activas): unidades y cuántas tienen correo para recordatorios (su propietario principal vigente tiene correo) con su %, cartera, reservas, solicitudes y próxima asamblea.
 - En mora = unidad con saldo y al menos 1 día de mora en la cartera vigente; todo su saldo va al tramo de su mora más antigua. La evolución trae los últimos 12 meses con carga y cuántas copropiedades suma cada uno. «% cerradas» es de las solicitudes radicadas en el mes.
 
 ## Notificaciones push (`notificaciones`)

@@ -48,9 +48,9 @@ export function ResumenPanel({ copropiedadId }: { copropiedadId: number | undefi
           {
             label: "Copropiedades",
             value: String(datos.copropiedades).padStart(2, "0"),
-            note: `${datos.unidades} unidades · ${datos.porcentaje_con_cuenta ?? 0} % con residente con cuenta`,
+            note: `${datos.unidades_con_correo} de ${datos.unidades} unidades con correo para recordatorios`,
             icon: Building2,
-            porcentaje: datos.porcentaje_con_cuenta,
+            porcentaje: datos.porcentaje_con_correo,
           },
           {
             label: "Saldo en mora",
