@@ -1,12 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { Injectable } from '@nestjs/common';
 import { Resend } from 'resend';
-import { LOGO_CID } from './logo.js';
 import { leerConfigMail } from './mail.config.js';
-
-// Logo de ResiDesk: se adjunta dentro del correo para que se vea sin URL pública
-const LOGO = readFileSync(join(import.meta.dirname, '../../assets/logo.png'));
 
 export type Correo = {
   nombreRemitente: string;
@@ -148,9 +142,6 @@ export class MailService {
       to: correo.para,
       subject: correo.asunto,
       html: correo.html,
-      ...(correo.html.includes(`cid:${LOGO_CID}`)
-        ? { attachments: [{ filename: 'logo.png', content: LOGO, contentType: 'image/png', contentId: LOGO_CID }] }
-        : {}),
       ...(correo.responderA ? { replyTo: correo.responderA } : {}),
     };
   }

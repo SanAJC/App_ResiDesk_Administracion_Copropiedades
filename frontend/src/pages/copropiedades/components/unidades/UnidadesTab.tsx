@@ -1,28 +1,17 @@
 import { useCallback, useState } from "react";
-import { ArrowDownToLine, Plus, Users } from "lucide-react";
+import { Plus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { actualizarUnidad, borrarUnidad, crearUnidad, listarUnidades } from "@/api/unidades";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCopropiedades } from "@/context/CopropiedadesContext";
 import { useConsulta } from "@/hooks/use-consulta";
-import { exportCSV } from "@/lib/export-csv";
 import type { Copropiedad } from "@/types/copropiedad";
 import type { Unidad, UnidadDatos } from "@/types/unidad";
 import { BotonConfirmar } from "@/components/common/BotonConfirmar";
 import { ResidentesSinUnidad } from "./ResidentesSinUnidad";
 import { UnidadFormulario } from "./UnidadFormulario";
 import { VinculosUnidad } from "./VinculosUnidad";
-
-const COLUMNAS = [
-  "Código de unidad",
-  "Tipo",
-  "Coeficiente",
-  "Nombre",
-  "Documento",
-  "Correo",
-  "Teléfono",
-];
 
 export function UnidadesTab({ copropiedad }: { copropiedad: Copropiedad }) {
   const { id, numero_unidades } = copropiedad;
@@ -76,10 +65,6 @@ export function UnidadesTab({ copropiedad }: { copropiedad: Copropiedad }) {
         <Button onClick={() => setEditando("nueva")}>
           <Plus />
           Nueva unidad
-        </Button>
-        <Button variant="outline" onClick={() => exportCSV("plantilla-unidades.csv", [COLUMNAS])}>
-          <ArrowDownToLine />
-          Plantilla
         </Button>
       </div>
       <ResidentesSinUnidad

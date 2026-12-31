@@ -1,2 +1,2 @@
-// Identificador con el que el logo de ResiDesk va incrustado en los correos (`cid:`)
-export const LOGO_CID = 'logo-residesk';
+// Logo de ResiDesk en los correos: URL pública del front (Gmail la carga por su proxy)
+export const LOGO_URL = 'https://app.residesk.store/favicon.png';

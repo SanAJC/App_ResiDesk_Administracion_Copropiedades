@@ -1,4 +1,4 @@
-import { LOGO_CID } from '../../../mail/logo.js';
+import { LOGO_URL } from '../../../mail/logo.js';
 import { escaparHtml } from './formato.js';
 
 export type DatosCopropiedad = {
@@ -21,7 +21,7 @@ function cabecera(copropiedad: DatosCopropiedad) {
 
   return `
     <td valign="middle" align="left">
-      <img src="cid:${LOGO_CID}" alt="ResiDesk" width="40" height="40" style="display:block;width:40px;height:40px;">
+      <img src="${LOGO_URL}" alt="ResiDesk" width="40" height="40" style="display:block;width:40px;height:40px;">
     </td>
     <td valign="middle" align="right" class="tenue" style="font-family:${FUENTE};font-size:16px;font-weight:600;line-height:22px;color:${NEGRO};">${nombre}</td>`;
 }
